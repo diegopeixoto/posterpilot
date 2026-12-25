@@ -9,9 +9,10 @@ vi.mock('$lib/server/http', async () => {
 	const fetchParsed = vi.fn(async (url: string, opts: { parse: (body: string) => unknown }) =>
 		opts.parse(await fetchText(url, opts))
 	);
-	return { fetchText, fetchParsed, HttpStatusError };
+	const { HostPausedError } = await import('$lib/server/http/host-pause');
+	return { fetchText, fetchParsed, HttpStatusError, HostPausedError };
 });
-import { fetchText, HttpStatusError } from '$lib/server/http';
+import { fetchParsed, fetchText, HostPausedError, HttpStatusError } from '$lib/server/http';
 
 const options = { cacheTtlDays: 0 };
 const API = 'https://api.mediux.io';
@@ -128,6 +129,31 @@ describe('Mediux discovery through the Public API', () => {
 		await expect(discoverCandidates('5', 'movie', options)).rejects.toMatchObject({
 			code: 'mediux_blocked'
 		});
+	});
+
+	it('fails as rate limited while Mediux has asked for a long pause', async () => {
+		routes({ '/movies/tmdb/5': new HostPausedError('api.mediux.io', 540_000) });
+		await expect(discoverCandidates('5', 'movie', options)).rejects.toMatchObject({
+			code: 'mediux_rate_limited',
+			message: expect.stringContaining('9 min')
+		});
+	});
+
+	it('revalidates by ETag, remembers missing titles and sets the 429 pause', async () => {
+		routes({ '/movies/tmdb/5': { id: 5 }, '/movies/5/assets': empty });
+		await discoverCandidates('5', 'movie', options);
+		for (const [, opts] of vi.mocked(fetchParsed).mock.calls) {
+			expect(opts).toMatchObject({
+				revalidate: true,
+				notFoundValue: { found: false },
+				rateLimitPauseMs: 600_000
+			});
+		}
+	});
+
+	it('returns nothing for a title the cache remembers as missing', async () => {
+		vi.mocked(fetchParsed).mockResolvedValueOnce({ found: false });
+		await expect(discoverCandidates('5', 'movie', options)).resolves.toEqual([]);
 	});
 
 	it('fails as unreadable when the body is not API JSON', async () => {

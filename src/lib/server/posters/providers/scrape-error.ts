@@ -4,6 +4,7 @@ export class ProviderScrapeError extends Error {
 		readonly code:
 			| 'mediux_blocked'
 			| 'mediux_payload_unreadable'
+			| 'mediux_rate_limited'
 			| 'theposterdb_blocked'
 			| 'theposterdb_auth_failed'
 			| 'theposterdb_placeholder_only',

@@ -13,6 +13,7 @@ describe('theme registry', () => {
 			'monokai',
 			'catppuccin',
 			'white',
+			'christmas',
 			'overseerr',
 			'sonarr',
 			'terminal',

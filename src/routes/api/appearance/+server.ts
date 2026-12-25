@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import {
+	endSeasonalTheme,
 	getAppearanceState,
 	getCustomThemes,
 	saveAppearanceSettings,
@@ -92,5 +93,8 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	await saveAppearanceSettings(patch);
+	// Picking a theme by hand is a clearer wish than a seasonal loan: end the loan
+	// so the choice shows at once instead of on the 31st.
+	if (patch.themeId !== undefined) await endSeasonalTheme();
 	return json(await getAppearanceState());
 };

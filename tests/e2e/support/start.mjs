@@ -133,6 +133,9 @@ const application = spawn('bun', ['run', 'dev', '--host', '127.0.0.1', '--port',
 		POSTERPILOT_E2E_ASSET_ORIGIN: runtime.fakeJellyfinUrl,
 		LOG_DIR: join(dataDirectory, 'logs'),
 		EVENT_RETENTION: '500',
+		// The December greeting and theme offer follow the calendar; a suite that
+		// passes in November must not meet a modal in December.
+		SEASONAL_GREETINGS: 'false',
 		NO_COLOR: '1'
 	}
 });

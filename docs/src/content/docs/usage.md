@@ -237,22 +237,26 @@ shows), genres, and overview, plus the top-billed cast.
   that item.
 - Discovery fans out across all enabled providers and stores the union of their
   candidates, each tagged with its provider.
-- Candidates are grouped **first by provider, then by set**. Each set shows its
-  uploader attribution with the poster and backdrop together. For shows, the view
-  also presents season-poster sets and title-card sets.
-- **Provider cards appear in the order you configured** in Settings → Metadata &
+- Candidates are browsed **by kind of artwork**, on tabs: **Sets**, **Posters**,
+  **Backdrops** and, for shows, **Seasons** and **Title cards**. Each tab carries a
+  count, and a tab with nothing to show stays in place, dimmed.
+- The **Sets** tab shows every set as a card: a mosaic of what it looks like, who
+  made it, which provider it came from, and what it covers ("Posters 1 · Backdrops
+  1 · Seasons 2 · Title cards 14"). **Open** lays the set out the way it will land
+  — the title's poster and backdrop, then each season's poster beside its episodes.
+  The page opens on Sets when at least one set bundles several images, and on the
+  first tab that has artwork otherwise.
+- The other tabs put every image of that kind in one grid, across sets and
+  providers, each labelled with its creator and provider. Title cards open on one
+  season at a time.
+- The **source** chips under the tabs narrow everything to one provider.
+- **Sets and images appear in the provider order you configured** in Settings → Metadata &
   providers — not in the order discovery happened to finish, which records only which
   provider answered first. That order is presentation plus a tie-break between
   candidates that scored _exactly_ equal; it never overturns an unequal score, so a
   sharper image from a provider you placed last still wins the suggestion. See
   [Configuration → Provider order](/posterpilot/configuration/#provider-order).
-- Provider sections, individual set cards, and (for shows) season groups are
-  **collapsible**. On first load the first provider and its first set are expanded
-  — and so is the ThePosterDB group when it has results, since it arrives as a
-  single flattened set — while everything else is collapsed; your
-  collapsed/expanded choices persist in the browser across reloads and as you move
-  between items.
-- Each provider group header carries its own **⟳ re-search** control
+- Each provider's source chip carries its own **⟳ re-search** control
   ("Re-search MediUX", "Re-search ThePosterDB", …). It re-runs discovery for just
   that provider and bypasses the HTTP scrape cache, so you get genuinely fresh
   results instead of the copy cached for `HTTP_CACHE_TTL_DAYS`. The fresh run
@@ -265,7 +269,10 @@ shows), genres, and overview, plus the top-billed cast.
   [Configuration → Performance and tuning](/posterpilot/configuration/#performance-and-tuning)).
 
 You can stage a whole set ("use this set"), or take an individual poster from one
-set and a background from another — the two slots are independent.
+set and a background from another — the two slots are independent. Once a poster or
+backdrop is staged, a **current → new** panel above the tabs shows what is on the
+server beside what will replace it, with the number of images the next apply would
+write.
 
 ### Show more without loading everything
 
@@ -278,7 +285,7 @@ a reveal never leaves a ragged half-row. The line beside the control always stat
 arithmetic: how many are shown, of how many, with how many hidden.
 
 Each grid discloses **independently**: revealing more posters does not reveal
-backdrops, two sets from the same provider expand separately, and every season's
+backdrops, an open set keeps its own counts, and every season's
 posters and title cards keep their own count. Undisclosed tiles are not rendered at
 all rather than lazily loaded, because a lazily-loaded image still costs an element.
 
@@ -312,7 +319,7 @@ rather than the artwork.
   changes, and the controls **stop at the ends** rather than wrapping around — a Next
   that jumped back to the first would contradict the position you are reading.
 - The sequence is exactly what is on screen: the same provider order, the same
-  expanded sets, the same language filter, the same disclosed tiles. Next can never
+  tab or open set, the same source and language filters, the same disclosed tiles. Next can never
   reach artwork the page itself is hiding.
 - If the grid changes underneath an open preview — you revealed another batch, a
   background job finished — the dialog follows the artwork you were looking at. It

@@ -4,10 +4,22 @@ import { db } from '$lib/server/db';
 import { httpCache } from '$lib/server/db/schema';
 import { parseRetryAfter } from './retry-after';
 import { httpCacheKey, safeHttpTarget } from './cache-key';
-import { readThroughParsed } from './parsed-cache';
+import {
+	readThroughParsed,
+	readThroughRevalidated,
+	shareInFlight,
+	type ConditionalBody
+} from './parsed-cache';
 import { HttpStatusError } from './http-status-error';
+import {
+	HostPausedError,
+	hostOf,
+	MAX_PAUSE_WAIT_MS,
+	pauseHost,
+	pauseRemaining
+} from './host-pause';
 
-export { HttpStatusError };
+export { HttpStatusError, HostPausedError };
 
 /** A retryable HTTP failure (429/5xx) carrying an optional server-requested delay. */
 class RetryableHttpError extends Error {
@@ -64,19 +76,41 @@ async function writeCache(cacheKey: string, body: string): Promise<void> {
 		.onConflictDoUpdate({ target: httpCache.url, set: { body, fetchedAt: now } });
 }
 
-/** Run the network fetch with retry/backoff. Retries 429/5xx + network; fails fast on other 4xx. */
-function fetchFresh(
+interface ConditionalOptions {
+	/** Sent as `If-None-Match`; a `304` then answers `{ notModified: true }`. */
+	etag?: string | null;
+	/** Pause the host this long after a 429 that carries no `Retry-After`. */
+	rateLimitPauseMs?: number;
+}
+
+/**
+ * Run the network fetch with retry/backoff. Retries 429/5xx + network; fails fast on other
+ * 4xx. A 429/503 pauses every request to that host for as long as it asks (see
+ * host-pause.ts); a pause longer than a minute fails requests until it is over.
+ */
+function fetchConditional(
 	url: string,
 	headers: Record<string, string> | undefined,
 	retries: number,
-	timeoutMs: number
-): Promise<string> {
+	timeoutMs: number,
+	{ etag = null, rateLimitPauseMs }: ConditionalOptions = {}
+): Promise<ConditionalBody> {
+	const host = hostOf(url);
+	const requestHeaders = etag ? { ...headers, 'If-None-Match': etag } : headers;
 	return pRetry(
 		async () => {
+			if (host) {
+				const remaining = pauseRemaining(host, Date.now());
+				if (remaining > MAX_PAUSE_WAIT_MS) {
+					throw new AbortError(new HostPausedError(host, remaining));
+				}
+				if (remaining > 0) await delay(remaining);
+			}
 			const ac = new AbortController();
 			const timer = setTimeout(() => ac.abort(), timeoutMs);
 			try {
-				const res = await fetch(url, { headers, signal: ac.signal });
+				const res = await fetch(url, { headers: requestHeaders, signal: ac.signal });
+				if (res.status === 304 && etag) return { notModified: true } as const;
 				if (!res.ok) {
 					if (res.status === 429 || res.status >= 500) {
 						// 429/503 may carry a Retry-After telling us how long to wait.
@@ -84,6 +118,8 @@ function fetchFresh(
 							res.status === 429 || res.status === 503
 								? parseRetryAfter(res.headers.get('retry-after'), Date.now())
 								: null;
+						const pauseMs = retryAfterMs ?? (res.status === 429 ? rateLimitPauseMs : undefined);
+						if (host && pauseMs) pauseHost(host, pauseMs, Date.now());
 						throw new RetryableHttpError(
 							`HTTP ${res.status} for ${safeHttpTarget(url)}`,
 							retryAfterMs
@@ -94,7 +130,7 @@ function fetchFresh(
 						new HttpStatusError(`HTTP ${res.status} for ${safeHttpTarget(url)}`, res.status)
 					);
 				}
-				return await res.text();
+				return { notModified: false, body: await res.text(), etag: res.headers.get('etag') };
 			} catch (error) {
 				if (error instanceof RetryableHttpError || error instanceof AbortError) throw error;
 				throw new RetryableHttpError(`Request failed for ${safeHttpTarget(url)}`, null);
@@ -114,6 +150,18 @@ function fetchFresh(
 			}
 		}
 	);
+}
+
+/** `fetchConditional` without an ETag: always the body. */
+async function fetchFresh(
+	url: string,
+	headers: Record<string, string> | undefined,
+	retries: number,
+	timeoutMs: number
+): Promise<string> {
+	const response = await fetchConditional(url, headers, retries, timeoutMs);
+	if (response.notModified) throw new Error(`Unexpected 304 for ${safeHttpTarget(url)}`);
+	return response.body;
 }
 
 // URLs currently being revalidated in the background, to avoid duplicate refreshes.
@@ -182,11 +230,32 @@ export interface FetchParsedOptions<T> extends Omit<FetchOptions, 'staleWhileRev
 	parseKey: string;
 	/** Turns the page into JSON-serializable data; only this result is cached. */
 	parse: (body: string) => T;
+	/**
+	 * For servers that send an `ETag`: keep it with the parsed value and, once the TTL has
+	 * passed or on a forced refresh, ask whether the response changed (`If-None-Match`)
+	 * instead of downloading and parsing it again.
+	 */
+	revalidate?: boolean;
+	/**
+	 * With `revalidate`: the value to cache for a 404/410, so a resource the server does
+	 * not have is not asked for again until the TTL passes.
+	 */
+	notFoundValue?: T;
+	/** With `revalidate`: pause the host this long after a 429 without `Retry-After`. */
+	rateLimitPauseMs?: number;
+}
+
+/** Requests in flight, by cache key, so identical ones share a single fetch. */
+const inFlight = new Map<string, Promise<unknown>>();
+
+function isNotFound(error: unknown): boolean {
+	return error instanceof HttpStatusError && (error.status === 404 || error.status === 410);
 }
 
 /**
  * Fetch a page and cache its parsed result rather than the raw body (see
- * http/parsed-cache.ts). Same retry, timeout and TTL semantics as fetchText.
+ * http/parsed-cache.ts). Same retry, timeout and TTL semantics as fetchText. With
+ * `revalidate`, identical requests in flight share one fetch.
  */
 export async function fetchParsed<T>(url: string, opts: FetchParsedOptions<T>): Promise<T> {
 	const {
@@ -197,9 +266,32 @@ export async function fetchParsed<T>(url: string, opts: FetchParsedOptions<T>): 
 		retries = 3,
 		timeoutMs = 20_000,
 		parseKey,
-		parse
+		parse,
+		revalidate = false,
+		rateLimitPauseMs
 	} = opts;
 	const namespace = `parsed:${parseKey}${cacheNamespace ? `:${cacheNamespace}` : ''}`;
+	if (revalidate) {
+		// The ETag is stored with the value, so these rows have their own key space.
+		const key = httpCacheKey(url, headers, `etag:${namespace}`);
+		return shareInFlight(inFlight, `${forceRefresh ? 'force' : 'read'}:${key}`, () =>
+			readThroughRevalidated(
+				{ read: readCacheRow, write: writeCache },
+				{
+					key,
+					ttlDays: cacheTtlDays,
+					forceRefresh,
+					fetchBody: (etag) =>
+						fetchConditional(url, headers, retries, timeoutMs, { etag, rateLimitPauseMs }),
+					parse,
+					missing:
+						'notFoundValue' in opts
+							? { isMissing: isNotFound, value: opts.notFoundValue as T }
+							: undefined
+				}
+			)
+		);
+	}
 	return readThroughParsed(
 		{ read: readCacheRow, write: writeCache },
 		{

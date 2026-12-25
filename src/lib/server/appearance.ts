@@ -11,6 +11,13 @@ import { settings } from '$lib/server/db/schema';
 import { resolveStoredAppearance, type ResolvedAppearance } from '$lib/theming/resolve';
 import { DEFAULT_THEME_ID, type CustomTheme, type TokenKey } from '$lib/theming/schema';
 import {
+	activeSeasonalTheme,
+	currentSeason,
+	seasonalView,
+	type SeasonalView,
+	type StoredSeasonal
+} from '$lib/theming/seasonal';
+import {
 	isValidCss,
 	MAX_CUSTOM_THEMES,
 	MAX_THEME_FILE_BYTES,
@@ -24,6 +31,8 @@ export interface AppearanceState {
 	settings: AppearanceSettings;
 	customThemes: CustomTheme[];
 	resolved: ResolvedAppearance;
+	/** The December greeting and theme loan; null outside the season. */
+	seasonal: SeasonalView | null;
 }
 
 export interface AppearanceSettings {
@@ -48,7 +57,12 @@ const KEYS = {
 	themeRadiusOverride: 'themeRadiusOverride',
 	navPlacement: 'navPlacement',
 	customCss: 'customCss',
-	customThemes: 'customThemes'
+	customThemes: 'customThemes',
+	// The seasonal loan sits beside the saved theme and never replaces it.
+	seasonalThemeId: 'seasonalThemeId',
+	seasonalThemeUntil: 'seasonalThemeUntil',
+	seasonalGreetingDismissedYear: 'seasonalGreetingDismissedYear',
+	seasonalOfferAnsweredYear: 'seasonalOfferAnsweredYear'
 } as const;
 
 const SCALAR_KEYS = [
@@ -60,7 +74,11 @@ const SCALAR_KEYS = [
 	KEYS.themeRadiusOverride,
 	KEYS.navPlacement,
 	KEYS.customCss,
-	KEYS.customThemes
+	KEYS.customThemes,
+	KEYS.seasonalThemeId,
+	KEYS.seasonalThemeUntil,
+	KEYS.seasonalGreetingDismissedYear,
+	KEYS.seasonalOfferAnsweredYear
 ] as const;
 
 async function readAppearanceKv(): Promise<Record<string, string>> {
@@ -171,11 +189,95 @@ export async function getCustomThemes(): Promise<CustomTheme[]> {
 /** Settings, custom themes and the resolved appearance from a *single* read.
  *  The theme hook stashes this on `event.locals` so the root layout load —
  *  which needs the same three things — does not query settings again. */
-export async function getAppearanceState(): Promise<AppearanceState> {
+export async function getAppearanceState(now: Date = new Date()): Promise<AppearanceState> {
 	const kv = await readAppearanceKv();
 	const settings = mapAppearanceSettings(kv);
 	const customThemes = mapCustomThemes(kv);
-	return { settings, customThemes, resolved: resolveStoredAppearance(settings, customThemes) };
+	const enabled = seasonalEnabled();
+	const stored = mapSeasonal(kv);
+	const loan = enabled ? activeSeasonalTheme(stored, now) : null;
+	return {
+		settings,
+		customThemes,
+		// A theme on loan is shown as shipped: the saved accent, background and
+		// radius were chosen for the user's own theme and stay with it.
+		resolved: loan
+			? resolveStoredAppearance(
+					{
+						themeId: loan,
+						themeAccentOverride: null,
+						themeBackgroundOverride: null,
+						themeBackgroundImage: null,
+						themeBackgroundImageDim: null,
+						themeRadiusOverride: null,
+						navPlacement: settings.navPlacement
+					},
+					customThemes
+				)
+			: resolveStoredAppearance(settings, customThemes),
+		seasonal: enabled ? seasonalView(stored, settings.themeId, now) : null
+	};
+}
+
+/**
+ * `SEASONAL_GREETINGS=false` switches the December greeting and theme offer off
+ * for an instance that should never change its look by the calendar (a kiosk, a
+ * screenshot run, the browser test suite).
+ */
+function seasonalEnabled(): boolean {
+	const raw = (process.env.SEASONAL_GREETINGS ?? '').trim().toLowerCase();
+	return !['false', '0', 'off', 'no'].includes(raw);
+}
+
+function parseYear(raw: string | undefined): number | null {
+	const year = Number.parseInt(raw ?? '', 10);
+	return Number.isInteger(year) ? year : null;
+}
+
+function mapSeasonal(kv: Record<string, string>): StoredSeasonal {
+	const until = Number.parseInt(kv[KEYS.seasonalThemeUntil] ?? '', 10);
+	return {
+		themeId: kv[KEYS.seasonalThemeId] || null,
+		until: Number.isFinite(until) ? until : null,
+		greetingDismissedYear: parseYear(kv[KEYS.seasonalGreetingDismissedYear]),
+		offerAnsweredYear: parseYear(kv[KEYS.seasonalOfferAnsweredYear])
+	};
+}
+
+export type SeasonalAction = 'start' | 'decline' | 'stop' | 'dismiss_greeting';
+
+/**
+ * Apply one seasonal choice. Returns false when there is no season to act on —
+ * a loan can only start inside it. Ending one is always allowed.
+ */
+export async function applySeasonalAction(
+	action: SeasonalAction,
+	now: Date = new Date()
+): Promise<boolean> {
+	if (action === 'stop') {
+		await endSeasonalTheme();
+		return true;
+	}
+	const season = seasonalEnabled() ? currentSeason(now) : null;
+	if (!season) return false;
+	const year = String(season.year);
+	if (action === 'dismiss_greeting') {
+		await writeKv(KEYS.seasonalGreetingDismissedYear, year);
+	} else if (action === 'decline') {
+		await writeKv(KEYS.seasonalOfferAnsweredYear, year);
+	} else {
+		await Promise.all([
+			writeKv(KEYS.seasonalThemeId, season.themeId),
+			writeKv(KEYS.seasonalThemeUntil, String(season.endsAt.getTime())),
+			writeKv(KEYS.seasonalOfferAnsweredYear, year)
+		]);
+	}
+	return true;
+}
+
+/** End a theme loan; the saved appearance is what remains. */
+export async function endSeasonalTheme(): Promise<void> {
+	await Promise.all([deleteKv(KEYS.seasonalThemeId), deleteKv(KEYS.seasonalThemeUntil)]);
 }
 
 /** Persist the custom theme list, enforcing count and size caps. */

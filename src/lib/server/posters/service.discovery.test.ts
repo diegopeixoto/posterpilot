@@ -21,7 +21,8 @@ vi.mock('$lib/server/http', async () => {
 	const fetchParsed = vi.fn(async (url: string, opts: { parse: (body: string) => unknown }) =>
 		opts.parse(await fetchText(url, opts))
 	);
-	return { fetchText, fetchJson: vi.fn(), fetchParsed, HttpStatusError };
+	const { HostPausedError } = await import('$lib/server/http/host-pause');
+	return { fetchText, fetchJson: vi.fn(), fetchParsed, HttpStatusError, HostPausedError };
 });
 vi.mock('./score-weights', () => ({
 	getScoreWeights: vi.fn(async () => ({

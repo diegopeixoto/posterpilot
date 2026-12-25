@@ -112,6 +112,17 @@ export const BUILTIN_THEMES: Theme[] = [
 		swatches: ['#ffffff', '#f5f5f5', '#7c3aed']
 	},
 	{
+		id: 'christmas',
+		name: 'Christmas',
+		family: 'base',
+		colorScheme: 'dark',
+		// Offered every December (see `seasonal.ts`), and pickable all year like any
+		// other theme. The snowy night backdrop is the identity, so the background
+		// stays locked; accent and radius are the user's.
+		customizable: { accent: true, background: false, backgroundImage: false, radius: true },
+		swatches: ['#0b1410', '#14211b', '#c0262d']
+	},
+	{
 		id: 'overseerr',
 		name: 'Overseerr',
 		family: 'extreme',

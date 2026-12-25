@@ -1,16 +1,30 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import type { PosterCandidate } from '$lib/server/db/schema';
-	import type { CandidateSet } from '$lib/server/posters/sets';
-	import { groupSetArtwork } from '$lib/posters/season-groups';
-	import { defaultExpanded, providerKey, setKey, seasonKey } from '$lib/posters/collapse';
+	import type { SetGroups } from '$lib/posters/season-groups';
+	import {
+		ALL_PROVIDERS,
+		ARTWORK_TABS,
+		artworkTabCounts,
+		buildSetCards,
+		filterCardsByProvider,
+		isPortraitArtwork,
+		kindTabPanes,
+		mosaicRows,
+		providerCounts,
+		resolveArtworkTab,
+		setDetailPanes,
+		tabSeasons,
+		type ArtworkPane,
+		type ArtworkTab,
+		type SetCard
+	} from '$lib/posters/artwork-tabs';
 	import {
 		ARTWORK_LANGUAGE_CHOICE_SAVED,
 		CANDIDATE_DISCLOSURE_BATCH_SIZE,
 		artworkLanguageName,
 		availableArtworkLanguages,
-		candidateDisclosureKey,
 		disclosureState,
 		isLanguageFallbackCandidate,
 		itemArtworkLanguagePolicy,
@@ -230,6 +244,10 @@
 	);
 	const stagedEpisodes = $derived(
 		Object.keys(childSel).filter((k) => k.startsWith('title_card:')).length
+	);
+	/** Everything the next apply would write: root artwork plus staged seasons and episodes. */
+	const stagedPieces = $derived(
+		(selectedPoster ? 1 : 0) + (selectedBackground ? 1 : 0) + stagedSeasons + stagedEpisodes
 	);
 	const hasStaged = $derived(
 		Boolean(selectedPoster) ||
@@ -520,35 +538,165 @@
 		}
 	}
 
-	// ---- Collapse state (provider / set / season) -----------------------------
-	const COLLAPSE_NS = 'pp:collapse:';
-	// svelte-ignore state_referenced_locally
-	let expanded = $state<Set<string>>(defaultExpanded(data.providerGroups));
-	function isExpanded(key: string) {
-		return expanded.has(key);
-	}
-	function toggle(key: string) {
-		const next = new Set(expanded);
-		if (next.has(key)) next.delete(key);
-		else next.add(key);
-		expanded = next;
-		if (typeof localStorage !== 'undefined') {
-			localStorage.setItem(COLLAPSE_NS + data.item.id, JSON.stringify([...next]));
+	// ---- Artwork browser (tabs by kind, sets as cards) -------------------------
+	// The model is derived in `$lib/posters/artwork-tabs`; this page only holds what
+	// the user picked: a tab, a provider, a season, and the set they opened.
+	type Card = SetCard<PosterCandidate>;
+	let tabChoice = $state<ArtworkTab | null>(null);
+	let providerChoice = $state<string>(ALL_PROVIDERS);
+	let seasonChoice = $state<number | null>(null);
+	let openSetKey = $state<string | null>(null);
+
+	const setCards = $derived(buildSetCards(visibleProviderGroups, isShow));
+	const providerChips = $derived(
+		visibleProviderGroups.map((group) => ({
+			provider: group.provider,
+			sets: providerCounts(setCards).find((entry) => entry.provider === group.provider)?.sets ?? 0
+		}))
+	);
+	// A provider that is no longer in the results (disabled, or a different item)
+	// must not leave the browser filtered down to nothing.
+	const activeProvider = $derived(
+		visibleProviderGroups.some((group) => group.provider === providerChoice)
+			? providerChoice
+			: ALL_PROVIDERS
+	);
+	const scopedGroups = $derived(
+		activeProvider === ALL_PROVIDERS
+			? visibleProviderGroups
+			: visibleProviderGroups.filter((group) => group.provider === activeProvider)
+	);
+	const scopedCards = $derived(filterCardsByProvider(setCards, activeProvider));
+	const tabCounts = $derived(artworkTabCounts(scopedCards));
+	const activeTab = $derived(resolveArtworkTab(tabChoice, scopedCards));
+	const visibleTabs = $derived(
+		ARTWORK_TABS.filter((tab) => isShow || (tab !== 'seasons' && tab !== 'title_cards'))
+	);
+	const openCard = $derived(
+		activeTab === 'sets' ? (scopedCards.find((card) => card.key === openSetKey) ?? null) : null
+	);
+	const seasonOptions = $derived(
+		activeTab === 'seasons' || activeTab === 'title_cards' ? tabSeasons(scopedCards, activeTab) : []
+	);
+	// Title cards run to dozens per season, so that tab opens on one season rather
+	// than on every episode of the show at once.
+	const activeSeason = $derived(
+		seasonChoice !== null && seasonOptions.includes(seasonChoice)
+			? seasonChoice
+			: activeTab === 'title_cards'
+				? (seasonOptions[0] ?? null)
+				: null
+	);
+	/** Every grid of tiles on screen, in render order. */
+	const panes = $derived<ArtworkPane<PosterCandidate>[]>(
+		openCard
+			? setDetailPanes(openCard)
+			: activeTab === 'sets'
+				? []
+				: kindTabPanes(scopedCards, activeTab, activeSeason)
+	);
+	const cardByCandidate = $derived.by(() => {
+		const map = new Map<number, Card>();
+		for (const card of setCards) {
+			for (const pane of setDetailPanes(card)) {
+				for (const candidate of pane.items) map.set(candidate.id, card);
+			}
 		}
-	}
-	// Load persisted collapse state on mount and whenever the item changes; falls
-	// back to the default (first provider + first set expanded). Kept out of the
-	// initial $state so SSR and first client render agree (no hydration mismatch).
-	$effect(() => {
-		const id = data.item.id;
-		if (typeof localStorage === 'undefined') return;
-		try {
-			const raw = localStorage.getItem(COLLAPSE_NS + id);
-			expanded = raw ? new Set(JSON.parse(raw) as string[]) : defaultExpanded(data.providerGroups);
-		} catch {
-			expanded = defaultExpanded(data.providerGroups);
-		}
+		return map;
 	});
+	/** Providers whose results were cut short for what is on screen. */
+	const truncatedProviders = $derived(
+		scopedGroups
+			.filter((group) => {
+				if (openCard) return group.provider === openCard.provider && group.truncatedKinds.length;
+				if (activeTab === 'sets') return group.truncatedKinds.length > 0;
+				const kind =
+					activeTab === 'posters'
+						? 'poster'
+						: activeTab === 'backgrounds'
+							? 'background'
+							: activeTab === 'seasons'
+								? 'season'
+								: 'title_card';
+				return group.truncatedKinds.includes(kind);
+			})
+			.map((group) => group.provider)
+	);
+
+	function tabLabel(tab: ArtworkTab): string {
+		if (tab === 'sets') return m.item_tab_sets();
+		if (tab === 'posters') return m.item_posters();
+		if (tab === 'backgrounds') return m.item_backdrops();
+		if (tab === 'seasons') return m.item_tab_seasons();
+		return m.item_tab_title_cards();
+	}
+	function selectTab(tab: ArtworkTab) {
+		tabChoice = tab;
+		openSetKey = null;
+	}
+	/** Arrow keys move between tabs that have something to show, as a tablist does. */
+	function onTabKeydown(event: KeyboardEvent) {
+		const enabled = visibleTabs.filter((tab) => tabCounts[tab] > 0);
+		const at = enabled.indexOf(activeTab);
+		let next: ArtworkTab | undefined;
+		if (event.key === 'ArrowRight') next = enabled[(at + 1) % enabled.length];
+		else if (event.key === 'ArrowLeft') next = enabled[(at - 1 + enabled.length) % enabled.length];
+		else if (event.key === 'Home') next = enabled[0];
+		else if (event.key === 'End') next = enabled[enabled.length - 1];
+		if (!next) return;
+		event.preventDefault();
+		selectTab(next);
+		void tick().then(() =>
+			document.querySelector<HTMLElement>(`[data-artwork-tab="${next}"]`)?.focus()
+		);
+	}
+	function setName(card: Card): string {
+		return card.author ?? m.item_set_unattributed();
+	}
+	/** What a set covers, as "Posters 1 · Backdrops 1 · Seasons 2 · Title cards 16". */
+	function coverageLine(card: Card): string {
+		const parts: string[] = [];
+		if (card.counts.posters) parts.push(`${m.item_posters()} ${card.counts.posters}`);
+		if (card.counts.backgrounds) parts.push(`${m.item_backdrops()} ${card.counts.backgrounds}`);
+		if (card.counts.seasons) parts.push(`${m.item_tab_seasons()} ${card.counts.seasons}`);
+		if (card.counts.titleCards) parts.push(`${m.item_tab_title_cards()} ${card.counts.titleCards}`);
+		return parts.join(' · ');
+	}
+	async function openSet(card: Card) {
+		tabChoice = 'sets';
+		openSetKey = card.key;
+		await tick();
+		document.getElementById('artwork-set-detail')?.focus();
+	}
+	async function closeSet() {
+		const key = openSetKey;
+		openSetKey = null;
+		await tick();
+		document.querySelector<HTMLElement>(`[data-set-open="${CSS.escape(key ?? '')}"]`)?.focus();
+	}
+	/** True when everything "Use this set" would stage from this set is staged. */
+	function isSetStaged(groups: SetGroups<PosterCandidate>): boolean {
+		const poster = groups.posters[0];
+		const background = groups.backgrounds[0];
+		if (poster && !isRootStaged('poster', poster)) return false;
+		if (background && !isRootStaged('background', background)) return false;
+		let pieces = (poster ? 1 : 0) + (background ? 1 : 0);
+		for (const season of groups.seasons) {
+			const seasonPoster = season.posters[0];
+			if (seasonPoster) {
+				if (!isChildStaged('poster', season.season, null, seasonPoster)) return false;
+				pieces += 1;
+			}
+			const seen = new Set<number>();
+			for (const card of season.titleCards) {
+				if (card.episode === null || seen.has(card.episode)) continue;
+				seen.add(card.episode);
+				if (!isChildStaged('title_card', season.season, card.episode, card)) return false;
+				pieces += 1;
+			}
+		}
+		return pieces > 0;
+	}
 
 	// ---- Full-size preview -----------------------------------------------------
 	// Preview is a sibling action, never a selection side effect: opening, walking
@@ -557,43 +705,15 @@
 	let previewIndex = $state(0);
 	let previewTrigger = $state<HTMLElement | null>(null);
 	/**
-	 * Exactly the candidates on screen, in render order. Walks the same path the
-	 * markup below does — expanded provider, expanded set, poster then backdrop
-	 * pane, then each expanded season — so previous/next can never reach artwork the
-	 * language filter, the collapse state or a disclosure limit is currently hiding.
-	 * Keep this walk in lockstep with the candidate grids; the dialog is handed this
-	 * sequence rather than re-deriving visibility for itself.
+	 * Exactly the candidates on screen, in render order. Both this and the markup
+	 * walk the same `panes` list, so previous/next can never reach artwork that the
+	 * language filter, the provider filter, another tab or a disclosure limit is
+	 * currently hiding. The dialog is handed this sequence rather than re-deriving
+	 * visibility for itself.
 	 */
-	const previewSequence = $derived.by(() => {
-		const sequence: PosterCandidate[] = [];
-		const disclosed = (key: string, candidates: PosterCandidate[]) =>
-			candidates.slice(0, disclosureFor(key, candidates.length).shown);
-		for (const group of visibleProviderGroups) {
-			if (!isExpanded(providerKey(group.provider))) continue;
-			for (const set of group.sets) {
-				if (!isExpanded(setKey(set.setId))) continue;
-				const g = groupSetArtwork(set.candidates);
-				// `season` carries an explicit default instead of being optional: the dev
-				// server's TypeScript strip drops the annotation but leaves the `?` on
-				// the parameter, which is invalid JS. It 500s the page under `vite dev`
-				// — which is what the E2E suite runs — while `svelte-check` and
-				// `bun run build` both accept it.
-				const pane = (
-					kind: 'poster' | 'background' | 'season' | 'title_card',
-					season: number | null = null
-				) => candidateDisclosureKey(group.provider, set.setId, kind, season);
-				sequence.push(...disclosed(pane('poster'), g.posters));
-				sequence.push(...disclosed(pane('background'), g.backgrounds));
-				if (!isShow) continue;
-				for (const sg of g.seasons) {
-					if (!isExpanded(seasonKey(set.setId, sg.season))) continue;
-					sequence.push(...disclosed(pane('season', sg.season), sg.posters));
-					sequence.push(...disclosed(pane('title_card', sg.season), sg.titleCards));
-				}
-			}
-		}
-		return sequence;
-	});
+	const previewSequence = $derived(
+		panes.flatMap((pane) => pane.items.slice(0, disclosureFor(pane.key, pane.items.length).shown))
+	);
 	/**
 	 * Open the dialog at one candidate. Handing the dialog the element that was
 	 * activated — rather than letting it read `document.activeElement` — is what
@@ -631,6 +751,10 @@
 			languageChoice = ARTWORK_LANGUAGE_CHOICE_SAVED;
 			disclosureLimits = {};
 			disclosureAnnouncement = '';
+			tabChoice = null;
+			providerChoice = ALL_PROVIDERS;
+			seasonChoice = null;
+			openSetKey = null;
 			previewOpen = false;
 			previewIndex = 0;
 			previewTrigger = null;
@@ -862,11 +986,10 @@
 	}
 
 	/** Stage a whole set: show poster + backdrop and every season/episode slot it covers. */
-	async function useSet(set: CandidateSet) {
+	async function useSet(g: SetGroups<PosterCandidate>) {
 		if (finishingAdvance) return;
 		confirmApply = false;
 		applyPreview = null;
-		const g = groupSetArtwork(set.candidates);
 		const rootPatch: RootSelectionPatch = {};
 		if (g.posters[0]) {
 			rootPatch.poster = { url: g.posters[0].url, candidateId: g.posters[0].id };
@@ -1546,13 +1669,206 @@
 	</p>
 {/snippet}
 
-{#snippet chevron(open: boolean)}
-	<span
-		class="inline-block text-text-faint transition-transform motion-reduce:transition-none {open
-			? 'rotate-90'
-			: ''}"
-		aria-hidden="true">▸</span
+{#snippet comparePair(label: string, current: string | null, next: string, size: string)}
+	<div>
+		<p class="mb-1 text-[11px] text-text-muted">{label}</p>
+		<div class="flex items-center gap-2">
+			<figure class="text-center">
+				<div
+					class="{size} overflow-hidden rounded-control border {current
+						? 'border-border-strong'
+						: 'border-dashed border-border-hover'} flex items-center justify-center bg-surface"
+				>
+					{#if current}<img src={current} alt="" class="h-full w-full object-cover" />{:else}<span
+							class="px-1 text-[10px] text-text-muted">{m.item_compare_none()}</span
+						>{/if}
+				</div>
+				<figcaption class="mt-1 text-[10px] text-text-muted">{m.item_compare_current()}</figcaption>
+			</figure>
+			<span aria-hidden="true" class="pb-4 text-text-muted">→</span>
+			<figure class="text-center">
+				<div class="{size} overflow-hidden rounded-control border-2 border-accent-500 bg-surface">
+					<img src={next} alt="" class="h-full w-full object-cover" />
+				</div>
+				<figcaption class="mt-1 text-[10px] font-medium text-text-strong">
+					{m.item_compare_new()}
+				</figcaption>
+			</figure>
+		</div>
+	</div>
+{/snippet}
+
+<!-- A tile plus, where the grid mixes sets, a line saying whose artwork it is. -->
+{#snippet paneTile(c: PosterCandidate, pane: ArtworkPane<PosterCandidate>, attributed: boolean)}
+	<div class="min-w-0">
+		{#if pane.kind === 'poster'}{@render posterTile(c)}
+		{:else if pane.kind === 'background'}{@render backdropTile(c)}
+		{:else if pane.kind === 'season'}{@render seasonPosterTile(c, pane.season ?? 0)}
+		{:else}{@render titleCardTile(c, pane.season ?? 0)}{/if}
+		{#if attributed}
+			{@const owner = cardByCandidate.get(c.id)}
+			{#if owner}
+				<p class="mt-1 truncate text-[11px] text-text-muted" title={setName(owner)}>
+					{owner.author ?? providerLabel(owner.provider)}
+					{#if owner.author}<span class="text-text-faint">· {providerLabel(owner.provider)}</span
+						>{/if}
+				</p>
+			{/if}
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet paneGrid(pane: ArtworkPane<PosterCandidate>, attributed: boolean)}
+	<div
+		id={pane.key}
+		class="grid gap-3 {isPortraitArtwork(pane.kind)
+			? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8'
+			: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'}"
 	>
+		{#each pane.items.slice(0, disclosureFor(pane.key, pane.items.length).shown) as c (c.id)}
+			{@render paneTile(c, pane, attributed)}
+		{/each}
+	</div>
+	{@render disclosureFooter(pane.key, pane.items.length)}
+{/snippet}
+
+<!-- A set as a card: a mosaic of what it looks like, who made it, where it came
+     from and what it covers. The mosaic opens the set; nothing is staged by looking. -->
+{#snippet setCard(card: Card)}
+	{@const staged = isSetStaged(card.groups)}
+	<article
+		class="surface flex flex-col overflow-hidden transition-colors {staged
+			? 'border-accent-500'
+			: 'hover:border-border-hover'}"
+	>
+		<button
+			type="button"
+			data-set-open={card.key}
+			onclick={() => openSet(card)}
+			aria-label={m.item_set_open_label({ name: setName(card) })}
+			class="relative flex aspect-[16/10] w-full flex-col gap-0.5 overflow-hidden bg-well"
+		>
+			{#each mosaicRows(card.mosaic) as row, rowIndex (rowIndex)}
+				<span class="flex min-h-0 flex-1 gap-0.5">
+					{#each row as tile (tile.id)}
+						<img
+							src={thumb(tile.previewUrl ?? tile.url)}
+							alt=""
+							loading="lazy"
+							style="flex: {isPortraitArtwork(tile.kind) ? 2 : 5} 1 0"
+							class="h-full min-w-0 {card.mosaic.length === 1 && isPortraitArtwork(tile.kind)
+								? 'object-contain'
+								: 'object-cover'}"
+						/>
+					{/each}
+				</span>
+			{/each}
+			<span
+				class="badge badge-muted absolute top-2 right-2 backdrop-blur-sm"
+				aria-label={m.item_set_total({ count: card.total })}>{card.total}</span
+			>
+		</button>
+		<div class="flex flex-1 flex-col gap-2 p-3">
+			<div class="flex items-start justify-between gap-2">
+				<p class="min-w-0 truncate text-sm text-text-secondary">
+					{#if card.author}{m.item_set_by()}
+						<span class="font-semibold text-text-bright">{card.author}</span>{:else}<span
+							class="text-text-muted">{m.item_set_unattributed()}</span
+						>{/if}
+				</p>
+				<span class="badge {card.provider === 'mediux' ? 'badge-mediux' : 'badge-info'} shrink-0"
+					>{providerLabel(card.provider)}</span
+				>
+			</div>
+			<p class="text-xs text-text-muted">{coverageLine(card)}</p>
+			<div class="mt-auto flex items-center gap-2 pt-1">
+				<button
+					type="button"
+					onclick={() => useSet(card.groups)}
+					class="btn {staged ? 'btn-subtle' : 'btn-accent'} flex-1 px-3 py-1 text-xs"
+				>
+					{#if staged}<span aria-hidden="true">✓</span
+						>&nbsp;{m.item_set_staged()}{:else}{m.item_use_set()}{/if}
+				</button>
+				<button type="button" onclick={() => openSet(card)} class="btn btn-ghost px-3 py-1 text-xs">
+					{m.item_set_open()}
+					<span aria-hidden="true">&nbsp;›</span>
+				</button>
+			</div>
+		</div>
+	</article>
+{/snippet}
+
+{#snippet setDetail(card: Card)}
+	{@const root = panes.filter((pane) => pane.season === null)}
+	{#if root.length}
+		<div class="mt-4 flex flex-col gap-4 sm:flex-row">
+			{#each root as pane (pane.key)}
+				<div class="min-w-0 {pane.kind === 'poster' ? 'sm:w-1/3' : 'flex-1'}">
+					<p class="mb-1 text-[11px] text-text-muted">
+						{pane.kind === 'poster'
+							? pane.items.length > 1
+								? m.item_posters()
+								: m.item_poster()
+							: pane.items.length > 1
+								? m.item_backdrops()
+								: m.item_backdrop()}
+					</p>
+					<div
+						id={pane.key}
+						class="grid gap-2 {pane.kind === 'poster' ? 'grid-cols-3' : 'grid-cols-2'}"
+					>
+						{#each pane.items.slice(0, disclosureFor(pane.key, pane.items.length).shown) as c (c.id)}
+							{@render paneTile(c, pane, false)}
+						{/each}
+					</div>
+					{@render disclosureFooter(pane.key, pane.items.length)}
+				</div>
+			{/each}
+		</div>
+	{/if}
+	{#each card.groups.seasons as season (season.season)}
+		{@const seasonPanes = panes.filter((pane) => pane.season === season.season)}
+		<div class="mt-4 rounded-surface border border-border p-3">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h3 class="text-sm font-medium text-text-strong">
+					{m.item_season_label({ number: season.season })}
+					{#if season.titleCards.length}
+						<span class="font-normal text-text-muted"
+							>· {m.item_title_cards({ count: season.titleCards.length })}</span
+						>
+					{/if}
+				</h3>
+				{#if undoAvailable}
+					<button
+						type="button"
+						onclick={() => previewUndoSeason(season.season)}
+						disabled={busy || undoBusy}
+						class="btn btn-ghost px-2 py-1 text-xs">{m.item_undo_season()}</button
+					>
+				{/if}
+			</div>
+			<!-- The season's poster sits beside its episodes, so a glance shows whether
+			     the set carries the whole season. -->
+			<div class="mt-2 flex flex-col gap-3 sm:flex-row">
+				{#each seasonPanes as pane (pane.key)}
+					<div class="min-w-0 {pane.kind === 'season' ? 'sm:w-28 sm:flex-none' : 'flex-1'}">
+						<div
+							id={pane.key}
+							class="grid gap-2 {pane.kind === 'season'
+								? 'grid-cols-4 sm:grid-cols-1'
+								: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'}"
+						>
+							{#each pane.items.slice(0, disclosureFor(pane.key, pane.items.length).shown) as c (c.id)}
+								{@render paneTile(c, pane, false)}
+							{/each}
+						</div>
+						{@render disclosureFooter(pane.key, pane.items.length)}
+					</div>
+				{/each}
+			</div>
+		</div>
+	{/each}
 {/snippet}
 
 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1826,8 +2142,41 @@
 	</section>
 {/if}
 
-<!-- Artwork sets, grouped by provider (collapsible) -->
+<!-- Artwork browser: tabs by kind, sets as cards -->
 <div id="artwork-compare" tabindex="-1" class="scroll-mt-20 focus-visible:outline-none"></div>
+{#if selectedPosterPreview || selectedBackgroundPreview}
+	<!-- What is on the server now beside what is staged to replace it, so the change
+	     is seen before Apply rather than described after it. -->
+	<section
+		class="surface mt-6 flex flex-wrap items-end gap-x-8 gap-y-3 p-4"
+		aria-label={m.item_compare_title()}
+		data-artwork-comparison
+	>
+		{#if selectedPosterPreview}
+			{@render comparePair(
+				m.item_poster(),
+				data.item.hasCurrentPoster
+					? `/api/artwork/${data.item.id}/poster?v=${data.item.currentPosterFingerprint ?? data.item.artworkVersion}`
+					: null,
+				selectedPosterPreview,
+				'h-36 w-24'
+			)}
+		{/if}
+		{#if selectedBackgroundPreview}
+			{@render comparePair(
+				m.item_backdrop(),
+				data.item.hasCurrentBackground
+					? `/api/artwork/${data.item.id}/background?v=${data.item.currentBackgroundFingerprint ?? data.item.artworkVersion}`
+					: data.item.backdropUrl,
+				selectedBackgroundPreview,
+				'h-[5.625rem] w-40'
+			)}
+		{/if}
+		<p class="pb-5 text-xs text-text-secondary">
+			{m.item_compare_total({ count: stagedPieces })}
+		</p>
+	</section>
+{/if}
 {#if data.providerGroups.length && (preferredLanguagePolicy.mode === 'preferred' || languageOptions.length)}
 	<!-- Item-local language picker. Changing it never touches the saved preference. -->
 	<section
@@ -1903,221 +2252,234 @@
 {/if}
 <p class="sr-only" aria-live="polite" aria-atomic="true">{disclosureAnnouncement}</p>
 {#if data.providerGroups.length}
-	<section class="mt-8 space-y-6 pb-4">
-		{#each visibleProviderGroups as group (group.provider)}
-			{@const pKey = providerKey(group.provider)}
-			<div>
-				<div class="flex items-center gap-2">
+	<section class="mt-6 pb-4" aria-label={m.item_tabs_label()}>
+		<!-- One tab per kind of artwork. A tab with nothing to show stays in place,
+		     dimmed, so the row does not rearrange between titles. -->
+		<div
+			role="tablist"
+			tabindex="-1"
+			aria-label={m.item_tabs_label()}
+			class="flex gap-1 overflow-x-auto border-b border-border"
+			onkeydown={onTabKeydown}
+		>
+			{#each visibleTabs as tab (tab)}
+				<button
+					type="button"
+					role="tab"
+					id="artwork-tab-{tab}"
+					data-artwork-tab={tab}
+					aria-selected={activeTab === tab}
+					aria-controls="artwork-panel"
+					tabindex={activeTab === tab ? 0 : -1}
+					disabled={tabCounts[tab] === 0}
+					onclick={() => selectTab(tab)}
+					class="-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors disabled:opacity-50 {activeTab ===
+					tab
+						? 'border-accent-500 text-text-bright'
+						: 'border-transparent text-text-muted hover:text-text'}"
+				>
+					{tabLabel(tab)}
+					<span
+						class="rounded-full px-1.5 py-0.5 text-[11px] leading-none {activeTab === tab
+							? 'bg-accent-600 text-accent-foreground'
+							: 'bg-surface-raised text-text-secondary'}">{tabCounts[tab]}</span
+					>
+				</button>
+			{/each}
+		</div>
+
+		<!-- Source filter. Each provider keeps its own re-search control beside it. -->
+		<div
+			role="group"
+			aria-label={m.item_provider_filter_label()}
+			class="mt-3 flex flex-wrap items-center gap-2"
+		>
+			<button
+				type="button"
+				aria-pressed={activeProvider === ALL_PROVIDERS}
+				onclick={() => {
+					providerChoice = ALL_PROVIDERS;
+					openSetKey = null;
+				}}
+				class="chip min-h-9 gap-1.5 {activeProvider === ALL_PROVIDERS ? 'chip-active' : ''}"
+			>
+				{m.item_provider_all()}
+				<span class="text-text-muted">{setCards.length}</span>
+			</button>
+			{#each providerChips as chip (chip.provider)}
+				<span class="inline-flex">
 					<button
 						type="button"
-						onclick={() => toggle(pKey)}
-						aria-expanded={isExpanded(pKey)}
-						aria-label={isExpanded(pKey) ? m.item_collapse() : m.item_expand()}
-						class="section-title flex flex-1 items-center gap-2"
+						aria-pressed={activeProvider === chip.provider}
+						onclick={() => {
+							providerChoice = chip.provider;
+							openSetKey = null;
+						}}
+						class="chip min-h-9 gap-1.5 rounded-r-none border-r-0 {activeProvider === chip.provider
+							? 'chip-active'
+							: ''}"
 					>
-						{@render chevron(isExpanded(pKey))}
-						<span>
-							{group.sets.length === 1
-								? m.item_set_count_one({
-										provider: providerLabel(group.provider),
-										count: group.sets.length
-									})
-								: m.item_set_count({
-										provider: providerLabel(group.provider),
-										count: group.sets.length
-									})}
-						</span>
+						{providerLabel(chip.provider)}
+						<span class="text-text-muted">{chip.sets}</span>
 					</button>
 					<button
 						type="button"
-						onclick={() => refreshProvider(group.provider)}
+						onclick={() => refreshProvider(chip.provider)}
 						disabled={busy}
-						class="btn btn-ghost shrink-0 px-2 py-1 text-sm"
-						aria-label={m.item_refresh_provider({ provider: providerLabel(group.provider) })}
-						title={m.item_refresh_provider({ provider: providerLabel(group.provider) })}
+						class="chip min-h-9 rounded-l-none px-2 disabled:opacity-50"
+						aria-label={m.item_refresh_provider({ provider: providerLabel(chip.provider) })}
+						title={m.item_refresh_provider({ provider: providerLabel(chip.provider) })}
 					>
 						<span aria-hidden="true" class="inline-block {busy ? 'animate-spin' : ''}">⟳</span>
 					</button>
+				</span>
+			{/each}
+		</div>
+
+		{#each scopedGroups as group (group.provider)}
+			{#if group.language.needsRefresh}
+				<!-- Stored before provenance existed: ask for a fresh search instead of
+				     guessing that untagged-looking artwork is language-neutral. -->
+				<div
+					class="mt-3 flex flex-wrap items-center gap-2 rounded-surface border border-amber-900/50 bg-amber-950/20 p-2"
+				>
+					<p class="text-xs text-amber-200">
+						<span aria-hidden="true">⚠</span>
+						{m.item_language_unverified_hint({
+							provider: providerLabel(group.provider),
+							count: group.language.unknown
+						})}
+					</p>
+					<button
+						type="button"
+						class="btn btn-ghost min-h-11 px-3 text-xs"
+						disabled={busy}
+						onclick={() => refreshProvider(group.provider)}
+						>{m.item_refresh_provider({ provider: providerLabel(group.provider) })}</button
+					>
 				</div>
+			{/if}
+			{#if group.sets.length === 0}
+				<p class="mt-3 text-xs text-text-muted">
+					{m.item_language_provider_empty({
+						provider: providerLabel(group.provider),
+						language: activeLanguageName
+					})}
+				</p>
+			{/if}
+		{/each}
+		{#each truncatedProviders as provider (provider)}
+			{@render truncatedNotice(provider)}
+		{/each}
 
-				{#if isExpanded(pKey)}
-					<div class="mt-2 space-y-4">
-						{#if group.language.needsRefresh}
-							<!-- Stored before provenance existed: ask for a fresh search instead of
-							     guessing that untagged-looking artwork is language-neutral. -->
-							<div
-								class="flex flex-wrap items-center gap-2 rounded-surface border border-amber-900/50 bg-amber-950/20 p-2"
+		<div id="artwork-panel" role="tabpanel" aria-labelledby="artwork-tab-{activeTab}" class="mt-4">
+			{#if openCard}
+				{@const detail = openCard}
+				<!-- One set, laid out the way it will land: the title's poster and
+				     backdrop, then each season's poster beside its episodes. -->
+				<div class="surface p-4">
+					<div class="flex flex-wrap items-center gap-3">
+						<button type="button" onclick={closeSet} class="btn btn-ghost px-2.5 py-1 text-xs">
+							<span aria-hidden="true">‹&nbsp;</span>{m.item_set_back()}
+						</button>
+						<div class="min-w-0 flex-1">
+							<h2
+								id="artwork-set-detail"
+								tabindex="-1"
+								class="truncate text-base font-semibold text-text-bright focus-visible:outline-none"
 							>
-								<p class="text-xs text-amber-200">
-									<span aria-hidden="true">⚠</span>
-									{m.item_language_unverified_hint({
-										provider: providerLabel(group.provider),
-										count: group.language.unknown
-									})}
-								</p>
-								<button
-									type="button"
-									class="btn btn-ghost min-h-11 px-3 text-xs"
-									disabled={busy}
-									onclick={() => refreshProvider(group.provider)}
-									>{m.item_refresh_provider({ provider: providerLabel(group.provider) })}</button
-								>
-							</div>
-						{/if}
-						{#if group.sets.length === 0}
-							<p class="text-xs text-text-muted">
-								{m.item_language_provider_empty({
-									provider: providerLabel(group.provider),
-									language: activeLanguageName
-								})}
-							</p>
-						{/if}
-						{#each group.sets as set (set.setId)}
-							{@const sKey = setKey(set.setId)}
-							{@const g = groupSetArtwork(set.candidates)}
-							<div class="surface p-4">
-								<div class="flex items-center justify-between">
-									<button
-										type="button"
-										onclick={() => toggle(sKey)}
-										aria-expanded={isExpanded(sKey)}
-										class="flex items-center gap-2 text-sm text-text-secondary"
+								{#if detail.author}<span class="font-normal text-text-secondary"
+										>{m.item_set_by()}</span
 									>
-										{@render chevron(isExpanded(sKey))}
-										{#if set.author}{m.item_set_by()}
-											<span class="font-semibold text-text-bright">{set.author}</span>{:else}<span
-												class="text-text-muted">{m.item_set_unattributed()}</span
-											>{/if}
-									</button>
-									{#if g.posters.length || g.backgrounds.length || g.seasons.length}
-										<button onclick={() => useSet(set)} class="btn btn-accent px-3 py-1 text-xs"
-											>{m.item_use_set()}</button
-										>
-									{/if}
-								</div>
+									{detail.author}{:else}{m.item_set_unattributed()}{/if}
+							</h2>
+							<p class="mt-0.5 text-xs text-text-muted">
+								{providerLabel(detail.provider)} · {coverageLine(detail)}
+							</p>
+						</div>
+						{#if isSetStaged(detail.groups)}
+							<span class="badge badge-changed"
+								><span aria-hidden="true">✓</span>&nbsp;{m.item_set_staged()}</span
+							>
+						{/if}
+						<button onclick={() => useSet(detail.groups)} class="btn btn-accent px-3 py-1 text-xs"
+							>{m.item_use_set()}</button
+						>
+					</div>
 
-								{#if isExpanded(sKey)}
-									<div class="mt-3 flex flex-col gap-4 sm:flex-row">
-										{#if g.posters.length}
-											{@const pane = candidateDisclosureKey(group.provider, set.setId, 'poster')}
-											<div class="min-w-0 flex-1">
-												<p class="mb-1 text-[11px] text-text-muted">
-													{g.posters.length > 1 ? m.item_posters() : m.item_poster()}
-												</p>
-												<div id={pane} class="flex gap-2 overflow-x-auto pb-2">
-													{#each g.posters.slice(0, disclosureFor(pane, g.posters.length).shown) as c (c.id)}<div
-															class="w-20 flex-none"
-														>
-															{@render posterTile(c)}
-														</div>{/each}
-												</div>
-												{@render disclosureFooter(pane, g.posters.length)}
-												{#if group.truncatedKinds.includes('poster')}
-													{@render truncatedNotice(group.provider)}
-												{/if}
-											</div>
-										{/if}
-										{#if g.backgrounds.length}
-											{@const pane = candidateDisclosureKey(
-												group.provider,
-												set.setId,
-												'background'
-											)}
-											<div class="min-w-0 flex-1">
-												<p class="mb-1 text-[11px] text-text-muted">
-													{g.backgrounds.length > 1 ? m.item_backdrops() : m.item_backdrop()}
-												</p>
-												<div id={pane} class="grid grid-cols-2 gap-2">
-													{#each g.backgrounds.slice(0, disclosureFor(pane, g.backgrounds.length).shown) as c (c.id)}{@render backdropTile(
-															c
-														)}{/each}
-												</div>
-												{@render disclosureFooter(pane, g.backgrounds.length)}
-												{#if group.truncatedKinds.includes('background')}
-													{@render truncatedNotice(group.provider)}
-												{/if}
-											</div>
-										{/if}
-									</div>
-
-									{#if isShow}
-										{#each g.seasons as sg (sg.season)}
-											{@const seaKey = seasonKey(set.setId, sg.season)}
-											<div class="mt-4 rounded-surface border border-border p-3">
-												<div class="flex items-center justify-between">
-													<button
-														type="button"
-														onclick={() => toggle(seaKey)}
-														aria-expanded={isExpanded(seaKey)}
-														class="flex items-center gap-2 text-sm font-medium text-text-strong"
-													>
-														{@render chevron(isExpanded(seaKey))}
-														{m.item_season_label({ number: sg.season })}
-													</button>
-													{#if undoAvailable}
-														<button
-															type="button"
-															onclick={() => previewUndoSeason(sg.season)}
-															disabled={busy || undoBusy}
-															class="btn btn-ghost px-2 py-1 text-xs">{m.item_undo_season()}</button
-														>
-													{/if}
-												</div>
-
-												{#if isExpanded(seaKey)}
-													{#if sg.posters.length}
-														{@const pane = candidateDisclosureKey(
-															group.provider,
-															set.setId,
-															'season',
-															sg.season
-														)}
-														<p class="mt-2 mb-1 text-[11px] text-text-muted">
-															{sg.posters.length > 1 ? m.item_posters() : m.item_poster()}
-														</p>
-														<div id={pane} class="grid grid-cols-4 gap-2 sm:grid-cols-8">
-															{#each sg.posters.slice(0, disclosureFor(pane, sg.posters.length).shown) as c (c.id)}{@render seasonPosterTile(
-																	c,
-																	sg.season
-																)}{/each}
-														</div>
-														{@render disclosureFooter(pane, sg.posters.length)}
-														{#if group.truncatedKinds.includes('season')}
-															{@render truncatedNotice(group.provider)}
-														{/if}
-													{/if}
-													{#if sg.titleCards.length}
-														{@const pane = candidateDisclosureKey(
-															group.provider,
-															set.setId,
-															'title_card',
-															sg.season
-														)}
-														<p class="mt-3 mb-1 text-[11px] text-text-muted">
-															{m.item_title_cards({ count: sg.titleCards.length })}
-														</p>
-														<div id={pane} class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-															{#each sg.titleCards.slice(0, disclosureFor(pane, sg.titleCards.length).shown) as c (c.id)}{@render titleCardTile(
-																	c,
-																	sg.season
-																)}{/each}
-														</div>
-														{@render disclosureFooter(pane, sg.titleCards.length)}
-														{#if group.truncatedKinds.includes('title_card')}
-															{@render truncatedNotice(group.provider)}
-														{/if}
-													{/if}
-												{/if}
-											</div>
-										{/each}
-									{/if}
-								{/if}
-							</div>
+					{@render setDetail(detail)}
+				</div>
+			{:else if activeTab === 'sets'}
+				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+					{#each scopedCards as card (card.key)}
+						{@render setCard(card)}
+					{/each}
+				</div>
+			{:else}
+				{#if seasonOptions.length > 1}
+					<div
+						role="group"
+						aria-label={m.item_tab_seasons()}
+						class="mb-3 flex flex-wrap items-center gap-2"
+					>
+						{#if activeTab === 'seasons'}
+							<button
+								type="button"
+								aria-pressed={activeSeason === null}
+								onclick={() => (seasonChoice = null)}
+								class="chip min-h-9 {activeSeason === null ? 'chip-active' : ''}"
+								>{m.item_season_all()}</button
+							>
+						{/if}
+						{#each seasonOptions as season (season)}
+							<button
+								type="button"
+								aria-pressed={activeSeason === season}
+								onclick={() => (seasonChoice = season)}
+								class="chip min-h-9 {activeSeason === season ? 'chip-active' : ''}"
+								>{m.item_season_label({ number: season })}</button
+							>
 						{/each}
 					</div>
 				{/if}
-			</div>
-		{/each}
+				<div class="space-y-6">
+					{#each panes as pane (pane.key)}
+						<div>
+							{#if pane.season !== null}
+								<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+									<h2 class="text-sm font-medium text-text-strong">
+										{m.item_season_label({ number: pane.season })}
+										{#if pane.card}
+											<span class="font-normal text-text-muted"
+												>· {setName(pane.card)} · {providerLabel(pane.card.provider)}</span
+											>
+										{/if}
+									</h2>
+									<div class="flex items-center gap-2">
+										{#if pane.card}
+											<button
+												type="button"
+												class="btn btn-ghost px-2 py-1 text-xs"
+												onclick={() => openSet(pane.card!)}>{m.item_set_open()}</button
+											>
+										{/if}
+										{#if undoAvailable && pane.kind === 'season'}
+											<button
+												type="button"
+												onclick={() => previewUndoSeason(pane.season!)}
+												disabled={busy || undoBusy}
+												class="btn btn-ghost px-2 py-1 text-xs">{m.item_undo_season()}</button
+											>
+										{/if}
+									</div>
+								</div>
+							{/if}
+							{@render paneGrid(pane, pane.card === null)}
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</div>
 	</section>
 {:else}
 	<p class="mt-8 pb-4 text-sm text-text-muted">

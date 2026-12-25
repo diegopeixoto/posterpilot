@@ -33,13 +33,17 @@
 	}
 
 	let {
-		initial
+		initial,
+		onthemesaved
 	}: {
 		initial: {
 			settings: StoredAppearanceSettings;
 			customThemes: CustomTheme[];
 			resolved: ResolvedAppearance;
 		};
+		/** Called once a theme pick is stored. Picking a theme ends a seasonal loan
+		 *  on the server, so the page can refresh what it says about one. */
+		onthemesaved?: () => void;
 	} = $props();
 
 	const snapshot = untrack(() => initial);
@@ -108,6 +112,7 @@
 		preview();
 		try {
 			await persist(patch);
+			if ('themeId' in patch) onthemesaved?.();
 		} catch {
 			toasts.error(m.settings_save_failed());
 		}

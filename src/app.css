@@ -69,6 +69,11 @@
 	--pp-accent-800: color-mix(in oklab, var(--pp-accent-base), black 25%);
 	--pp-accent-900: color-mix(in oklab, var(--pp-accent-base), black 40%);
 	--pp-accent-950: color-mix(in oklab, var(--pp-accent-base), black 65%);
+	/* A theme's backdrop belongs to that theme alone. Reset here for the same
+	   reason the ramp is repeated: otherwise a preview tile of one theme inherits
+	   the backdrop of whichever theme is on the page. Themes that have one declare
+	   it further down, where source order lets it win. */
+	--pp-background-gradient: none;
 }
 
 /* ---------------------------------------------------------------------------
@@ -235,6 +240,37 @@
 		'Noto Color Emoji';
 
 	color-scheme: light;
+}
+
+/* Christmas: a seasonal look, offered each December and never a default. Deep
+   pine instead of neutral black, warm paper-white text, and one cranberry accent.
+   Quiet on purpose: nothing that competes with the artwork. */
+[data-theme='christmas'] {
+	--pp-background: #0b1410;
+	--pp-surface: #14211b;
+	--pp-surface-raised: #1e3028;
+	--pp-scrim: #050a08;
+	--pp-well: #070e0b;
+	--pp-text: #f6f1e7;
+	--pp-text-bright: #efe9dc;
+	--pp-text-strong: #e0dacb;
+	--pp-text-secondary: #cfc9ba;
+	--pp-text-muted: #a8b3a6;
+	--pp-text-faint: #8b978b;
+	--pp-border: #1e3028;
+	--pp-border-strong: #2f4a3d;
+	--pp-border-hover: #5f7d6d;
+	--pp-chrome: #08100c;
+	--pp-chrome-border: #1e3028;
+	--pp-accent-base: #c0262d;
+	--pp-accent-foreground: #ffffff;
+	--pp-radius: 0.75rem;
+	--pp-radius-sm: 0.375rem;
+	--pp-font-sans:
+		ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+		'Noto Color Emoji';
+
+	color-scheme: dark;
 }
 
 [data-theme='overseerr'] {
@@ -601,6 +637,60 @@ body {
    `bg-surface/60` written straight into the markup. Keep the selectors narrow:
    shared component classes and chrome only, never bare elements.
    ------------------------------------------------------------------------ */
+
+/* Christmas — a warm glow from the top of the page and light snow behind the
+   content. The snow is two tiled layers of small dots drifting down at different
+   speeds; it sits under everything (`z-index: -1`), so it never crosses artwork,
+   text or a control, and cards only let a trace of it through. Under
+   `prefers-reduced-motion` the shared rule above stops it, leaving still flakes.
+   The header carries a thin gold line; that and the cranberry accent are the
+   rest of the theme. */
+[data-theme='christmas'] {
+	--pp-background-gradient:
+		radial-gradient(ellipse 80% 45% at 50% 0%, rgb(192 38 45 / 0.16), transparent 70%),
+		linear-gradient(180deg, #10201a 0%, #0b1410 55%, #0b1410 100%);
+}
+[data-theme='christmas'] header {
+	box-shadow: inset 0 2px 0 #c9a227;
+}
+html[data-theme='christmas'] body::before,
+html[data-theme='christmas'] body::after {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+}
+html[data-theme='christmas'] body::before {
+	background-image:
+		radial-gradient(2px 2px at 20px 30px, rgb(255 255 255 / 0.5) 50%, transparent 51%),
+		radial-gradient(2px 2px at 130px 90px, rgb(255 255 255 / 0.4) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 210px 160px, rgb(255 255 255 / 0.45) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 70px 220px, rgb(255 255 255 / 0.35) 50%, transparent 51%);
+	background-size: 260px 260px;
+	animation: pp-snow-near 26s linear infinite;
+}
+html[data-theme='christmas'] body::after {
+	background-image:
+		radial-gradient(1.5px 1.5px at 50px 60px, rgb(255 255 255 / 0.3) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 170px 20px, rgb(255 255 255 / 0.25) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 290px 190px, rgb(255 255 255 / 0.3) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 110px 300px, rgb(255 255 255 / 0.2) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 330px 340px, rgb(255 255 255 / 0.25) 50%, transparent 51%);
+	background-size: 380px 380px;
+	animation: pp-snow-far 48s linear infinite;
+}
+/* Each layer travels exactly one tile, so the loop has no seam. */
+@keyframes pp-snow-near {
+	to {
+		background-position: 0 260px;
+	}
+}
+@keyframes pp-snow-far {
+	to {
+		background-position: 0 380px;
+	}
+}
 
 /* Overseerr — soft, glassy, elevated. An indigo wash behind the page, cards
    that float on real shadows with a lit top edge, and a gradient primary
