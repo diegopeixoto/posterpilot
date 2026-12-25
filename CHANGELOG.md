@@ -2,19 +2,33 @@
 
 ## [0.14.1](https://github.com/diegopeixoto/posterpilot/compare/v0.14.0...v0.14.1) (2026-12-25)
 
+MediUX works again after its move to mediux.io. Library syncs no longer eat memory or freeze the server, provider failures stop hiding as "no artwork", and failed jobs say why.
 
 ### Bug Fixes
 
-* **jobs:** show why a job failed and flag rejected credentials ([#137](https://github.com/diegopeixoto/posterpilot/issues/137)) ([de2e47a](https://github.com/diegopeixoto/posterpilot/commit/de2e47a5bd453b9bfc1b45bf0dd44ad71999ea56))
-* **mediux:** read artwork from the Mediux Public API after the mediux.io move ([#139](https://github.com/diegopeixoto/posterpilot/issues/139)) ([72237fc](https://github.com/diegopeixoto/posterpilot/commit/72237fc53ba362e799a56f3edbabdd014ab1ea73)), closes [#136](https://github.com/diegopeixoto/posterpilot/issues/136)
-* **providers:** record a failed scrape instead of an empty one ([#127](https://github.com/diegopeixoto/posterpilot/issues/127)) ([9f1fbce](https://github.com/diegopeixoto/posterpilot/commit/9f1fbcee04d2902a6eedc6bee8eb4e40ea68b3c3))
-* stop memory growth and server freezes during library syncs ([#138](https://github.com/diegopeixoto/posterpilot/issues/138)) ([35f6ae1](https://github.com/diegopeixoto/posterpilot/commit/35f6ae1fdb40d9df56734dbbc8661d1670f97ade))
-* **theposterdb:** keep set attribution for posters stored one folder deeper on the CDN ([#140](https://github.com/diegopeixoto/posterpilot/issues/140)) ([5a41246](https://github.com/diegopeixoto/posterpilot/commit/5a41246ed16d8217c9e1363923fb943850fec9c7)), closes [#134](https://github.com/diegopeixoto/posterpilot/issues/134)
-
+* **MediUX artwork is back.** MediUX moved from mediux.pro to mediux.io, put its pages behind a Cloudflare check and retired its old image server, so every MediUX lookup failed with HTTP 403 (and the run still reported 0 failures). PosterPilot now reads MediUX's official public API instead of scraping its pages, and loads images from `img.mediux.io`. Sets keep their creator, and posters, backdrops, season posters and title cards all come through, now with their size and language. A show costs one request per season, at most three at a time, and results are cached. ([#139](https://github.com/diegopeixoto/posterpilot/pull/139))
+* **ThePosterDB keeps each poster's set and creator on more titles.** On titles such as Obi-Wan Kenobi and The Mandalorian, every ThePosterDB poster was grouped under one "Unattributed set", because those titles store their images one folder deeper on ThePosterDB's servers. Those cards are now read like any other. ([#140](https://github.com/diegopeixoto/posterpilot/pull/140))
+* **A blocked or broken provider is reported as a failure, not as "no artwork found".** When ThePosterDB or MediUX served a Cloudflare challenge, a failed login or an unreadable page, every title in the run quietly recorded "no artwork", and diagnostics couldn't show the problem. These now record a failed discovery with a specific reason, and a challenge page is never cached. A ThePosterDB login that fails falls back to anonymous scraping, and placeholder-only results count as a failure only when an account is configured. ([#127](https://github.com/diegopeixoto/posterpilot/pull/127))
+* **Library syncs no longer grow memory until the container restarts, or freeze the web UI.** Memory climbed through every sync and was never given back, and the UI and `/api/health` stopped answering for seconds at a time, enough to mark the container unhealthy. The causes were in how PosterPilot used SQLite: a database connection leaked per transaction, lock waits blocked the whole server, every commit waited for a disk flush, native query memory was freed too rarely, and a database trigger scanned whole tables on every item a sync touched. All of these are fixed. The Library page also loads faster thanks to a new index. ([#138](https://github.com/diegopeixoto/posterpilot/pull/138))
+* **The artwork cache no longer fills the disk.** Whole scraped MediUX and ThePosterDB pages were cached, which grew one install's database to 5 GB in a few days. Only the parsed results are cached now, and cache entries are pruned once they are older than every freshness window: 30 days or your cache TTL, whichever is longer. ([#138](https://github.com/diegopeixoto/posterpilot/pull/138))
+* **A failed job tells you why.** Job details now show the stored error text for the job and for each failed item, instead of "The job reported error job_failed". A media server or provider answering HTTP 401/403 is reported as rejected credentials and is no longer retried, since it can't recover by itself. Update the token or API key in Settings. ([#137](https://github.com/diegopeixoto/posterpilot/pull/137))
 
 ### Under the hood
 
-* write 0.14.0 release notes ([#129](https://github.com/diegopeixoto/posterpilot/issues/129)) ([177a2fe](https://github.com/diegopeixoto/posterpilot/commit/177a2febbea19efd72604afe9ea6c780eecbffac))
+* The 0.14.0 release notes were written into `CHANGELOG.md`. ([#129](https://github.com/diegopeixoto/posterpilot/pull/129))
+
+### Upgrading
+
+* Three database migrations run on start. `0014` adds an index, `0016` changes when a scope-check trigger fires, and `0015` deletes the cached HTML pages, so the first start after upgrading can take a little longer on a large cache. The database file shrinks only after a `VACUUM`; until then the freed space is reused. None of them changes your data, and none has a down migration.
+* MediUX candidates found before this release point at the retired `api.mediux.pro` image server. Run **Find covers** again on a title, or let the next discovery run, to replace them.
+* SQLite now runs with `synchronous = NORMAL`, SQLite's recommended setting in WAL mode. It can't corrupt the database, but a power cut or OS crash (not an app crash) may lose the last few seconds of writes.
+
+### Contributors
+
+* [@boglobsters](https://github.com/boglobsters) found and fixed the memory growth, the freezes and the cache growth on their Unraid server, with measurements for each, in [#131](https://github.com/diegopeixoto/posterpilot/pull/131), [#132](https://github.com/diegopeixoto/posterpilot/pull/132) and [#133](https://github.com/diegopeixoto/posterpilot/pull/133). [#138](https://github.com/diegopeixoto/posterpilot/pull/138) ships that work with their authorship.
+* [@SaxxyToo](https://github.com/SaxxyToo) made provider failures visible in [#127](https://github.com/diegopeixoto/posterpilot/pull/127), from seven weeks of outcomes on a live install.
+* [@ld693](https://github.com/ld693) reported the MediUX break in [#136](https://github.com/diegopeixoto/posterpilot/issues/136), including that the run still counted 0 failures.
+* [@CJRStudio](https://github.com/CJRStudio) reported the unattributed ThePosterDB sets in [#134](https://github.com/diegopeixoto/posterpilot/issues/134), with the titles that reproduced it.
 
 ## [0.14.0](https://github.com/diegopeixoto/posterpilot/compare/v0.13.1...v0.14.0) (2026-11-02)
 
