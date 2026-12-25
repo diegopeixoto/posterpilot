@@ -1,6 +1,11 @@
 <script lang="ts">
 	import type { PublicJobProgress } from '$lib/job-progress';
-	import { jobErrorLabel, jobFailureTargetLabel, jobRetryErrorLabel } from '$lib/job-labels';
+	import {
+		jobErrorDetail,
+		jobErrorLabel,
+		jobFailureTargetLabel,
+		jobRetryErrorLabel
+	} from '$lib/job-labels';
 	import { m } from '$lib/paraglide/messages';
 
 	let {
@@ -81,10 +86,18 @@
 	{/if}
 
 	{#if job.error}
-		<p class="text-xs text-red-300">
-			{jobErrorLabel(job.error.code)}
-			<code class="ml-1 text-[11px] text-red-200/80">{job.error.code}</code>
-		</p>
+		{@const detail = jobErrorDetail(job.error.code, job.error.message)}
+		<div class="space-y-1">
+			<p class="text-xs text-red-300">
+				{jobErrorLabel(job.error.code)}
+				<code class="ml-1 text-[11px] text-red-200/80">{job.error.code}</code>
+			</p>
+			{#if detail}
+				<p class="text-[11px] break-words text-red-200/80">
+					<code>{detail}</code>
+				</p>
+			{/if}
+		</div>
 	{/if}
 
 	{#if job.failures.length > 0}
@@ -102,6 +115,11 @@
 									{jobErrorLabel(failure.errorCode)}
 									<code class="ml-1 text-[11px] text-text-faint">{failure.errorCode}</code>
 								</p>
+								{#if jobErrorDetail(failure.errorCode, failure.errorMessage)}
+									<p class="mt-0.5 text-[11px] break-words text-text-faint">
+										<code>{jobErrorDetail(failure.errorCode, failure.errorMessage)}</code>
+									</p>
+								{/if}
 							</div>
 							<span
 								class="rounded-control px-2 py-0.5 text-[11px] {failure.retryable

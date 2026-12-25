@@ -491,6 +491,8 @@
 	"jobs_error_provider_discovery": "この対象のアートワーク検索に失敗しました。",
 	"jobs_error_sync_item": "このタイトルを同期できませんでした。",
 	"jobs_error_cancelled": "ジョブはキャンセルされました。",
+	"jobs_error_generic": "ジョブが失敗しました。",
+	"jobs_error_credentials_rejected": "サーバーまたはプロバイダーが PosterPilot の認証情報を拒否しました (HTTP 401/403)。設定でトークンまたは API キーを更新してから、もう一度お試しください。",
 	"jobs_error_unknown": "ジョブでエラー {code} が報告されました。",
 	"jobs_destination_server": "メディアサーバー",
 	"jobs_destination_kometa": "Kometa",

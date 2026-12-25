@@ -100,9 +100,30 @@ export function jobErrorLabel(code: string | null | undefined): string {
 			return m.jobs_error_sync_item();
 		case 'cancelled':
 			return m.jobs_error_cancelled();
+		case 'credentials_rejected':
+			return m.jobs_error_credentials_rejected();
+		case 'job_failed':
+		case null:
+		case undefined:
+		case '':
+			return m.jobs_error_generic();
 		default:
-			return m.jobs_error_unknown({ code: code || 'job_failed' });
+			return m.jobs_error_unknown({ code });
 	}
+}
+
+/**
+ * The sanitized error text worth showing under the localized label — the only place
+ * the real cause (e.g. `HTTP 401 for http://host:32400/library/sections`) surfaces.
+ * Hidden when it would just repeat the code.
+ */
+export function jobErrorDetail(
+	code: string | null | undefined,
+	message: string | null | undefined
+): string | null {
+	const text = message?.trim();
+	if (!text || text.toLowerCase() === code?.trim().toLowerCase()) return null;
+	return text;
 }
 
 function jobDestinationLabel(destination: string | null): string {

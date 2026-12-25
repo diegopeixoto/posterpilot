@@ -491,6 +491,8 @@
 	"jobs_error_provider_discovery": "Artwork discovery failed for this target.",
 	"jobs_error_sync_item": "This title could not be synchronized.",
 	"jobs_error_cancelled": "The job was cancelled.",
+	"jobs_error_generic": "The job failed.",
+	"jobs_error_credentials_rejected": "The server or provider rejected PosterPilot's credentials (HTTP 401/403). Update the token or API key in Settings, then try again.",
 	"jobs_error_unknown": "The job reported error {code}.",
 	"jobs_destination_server": "Media server",
 	"jobs_destination_kometa": "Kometa",

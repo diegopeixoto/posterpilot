@@ -491,6 +491,8 @@
 	"jobs_error_provider_discovery": "A busca de artes falhou para este destino.",
 	"jobs_error_sync_item": "Não foi possível sincronizar este título.",
 	"jobs_error_cancelled": "A tarefa foi cancelada.",
+	"jobs_error_generic": "A tarefa falhou.",
+	"jobs_error_credentials_rejected": "O servidor ou provedor recusou as credenciais do PosterPilot (HTTP 401/403). Atualize o token ou a chave de API em Configurações e tente de novo.",
 	"jobs_error_unknown": "A tarefa informou o erro {code}.",
 	"jobs_destination_server": "Servidor de mídia",
 	"jobs_destination_kometa": "Kometa",

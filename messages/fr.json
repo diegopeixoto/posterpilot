@@ -491,6 +491,8 @@
 	"jobs_error_provider_discovery": "La découverte de visuels a échoué pour cette cible.",
 	"jobs_error_sync_item": "Ce titre n'a pas pu être synchronisé.",
 	"jobs_error_cancelled": "La tâche a été annulée.",
+	"jobs_error_generic": "La tâche a échoué.",
+	"jobs_error_credentials_rejected": "Le serveur ou le fournisseur a refusé les identifiants de PosterPilot (HTTP 401/403). Mettez à jour le jeton ou la clé d'API dans les Paramètres, puis réessayez.",
 	"jobs_error_unknown": "La tâche a signalé l'erreur {code}.",
 	"jobs_destination_server": "Serveur multimédia",
 	"jobs_destination_kometa": "Kometa",

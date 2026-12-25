@@ -368,8 +368,14 @@ export function sanitizeJobErrorText(value: unknown): string {
 	);
 }
 
+/** A bare HTTP 401/403 (as thrown by the shared fetch helper) means the remote rejected our credentials. */
+const CREDENTIALS_REJECTED = /\bhttp (401|403)\b/i;
+
 export function classifyJobFailure(error: unknown): ClassifiedJobFailure {
 	const raw = readError(error);
+	if (raw.code === 'job_failed' && CREDENTIALS_REJECTED.test(raw.message)) {
+		raw.code = 'credentials_rejected';
+	}
 	const combined = `${raw.code} ${raw.message}`.toLowerCase();
 	const configuration =
 		/(unauthori[sz]ed|forbidden|credential|missing[_ -]?(config|key)|server[_ -]?disabled)/.test(
