@@ -268,6 +268,27 @@ describe('durable job policy', () => {
 		);
 	});
 
+	it('treats an HTTP 401/403 from a server or provider as rejected credentials, not a retry', () => {
+		for (const status of [401, 403]) {
+			expect(
+				classifyJobFailure(new Error(`HTTP ${status} for http://192.0.2.10:32400/library/sections`))
+			).toEqual(
+				expect.objectContaining({
+					code: 'credentials_rejected',
+					message: `HTTP ${status} for http://192.0.2.10:32400/library/sections`,
+					retryable: false,
+					recommendedAction: 'configure'
+				})
+			);
+		}
+		expect(classifyJobFailure(new Error('HTTP 404 for http://192.0.2.10/x')).code).toBe(
+			'job_failed'
+		);
+		expect(classifyJobFailure({ code: 'scope_mismatch', message: 'HTTP 401' }).code).toBe(
+			'scope_mismatch'
+		);
+	});
+
 	it('redacts credentials from persisted failure text', () => {
 		const sanitized = sanitizeJobErrorText(
 			'GET https://x.test/a?token=supersecret&x=1 Authorization: Bearer abc123 api_key=xyz'

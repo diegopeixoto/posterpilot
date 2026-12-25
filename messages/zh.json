@@ -491,6 +491,8 @@
 	"jobs_error_provider_discovery": "此目标的图片查找失败。",
 	"jobs_error_sync_item": "无法同步此标题。",
 	"jobs_error_cancelled": "任务已取消。",
+	"jobs_error_generic": "任务失败。",
+	"jobs_error_credentials_rejected": "服务器或提供方拒绝了 PosterPilot 的凭据 (HTTP 401/403)。请在设置中更新令牌或 API 密钥，然后重试。",
 	"jobs_error_unknown": "任务报告了错误 {code}。",
 	"jobs_destination_server": "媒体服务器",
 	"jobs_destination_kometa": "Kometa",

@@ -491,6 +491,8 @@
 	"jobs_error_provider_discovery": "La búsqueda de ilustraciones falló para este destino.",
 	"jobs_error_sync_item": "No se pudo sincronizar este título.",
 	"jobs_error_cancelled": "La tarea fue cancelada.",
+	"jobs_error_generic": "La tarea falló.",
+	"jobs_error_credentials_rejected": "El servidor o proveedor rechazó las credenciales de PosterPilot (HTTP 401/403). Actualiza el token o la clave de API en Configuración y vuelve a intentarlo.",
 	"jobs_error_unknown": "La tarea informó del error {code}.",
 	"jobs_destination_server": "Servidor multimedia",
 	"jobs_destination_kometa": "Kometa",
