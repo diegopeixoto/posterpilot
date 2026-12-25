@@ -2,15 +2,21 @@
 
 ## [0.15.0](https://github.com/diegopeixoto/posterpilot/compare/v0.14.1...v0.15.0) (2026-12-25)
 
+The Christmas update. Diego and family wish you a Merry Christmas! This release brings a new way to browse artwork on every title, a Christmas theme with light snow that you can borrow until 30 December, and faster, more polite MediUX discovery.
 
 ### Features
 
-* Christmas update with a new artwork browser, a Christmas theme and gentler Mediux access ([#143](https://github.com/diegopeixoto/posterpilot/issues/143)) ([474f644](https://github.com/diegopeixoto/posterpilot/commit/474f6448f77b075b7ee312293ff1f6abc37c8acd))
+* **A new artwork browser on every title.** The item page used to list artwork as a tree of provider, set and season sections that each had to be opened by hand. It now has one tab per kind of artwork: **Sets**, **Posters**, **Backdrops** and, for shows, **Seasons** and **Title cards**, each with a count. Sets are cards with a mosaic of the set, its creator, its provider and what it covers; **Open** lays a set out with each season's poster beside its episodes. The other tabs put every image of that kind in one grid across sets and providers, and source chips narrow everything to one provider. Staging, the apply bar, the enlarged preview, the language picker and undo work as before. The layout takes its cues from mediux.io and from [AURA](https://github.com/mediux-team/AURA), the MediUX team's own app. ([#143](https://github.com/diegopeixoto/posterpilot/pull/143))
+* **See the change before you apply it.** Once a poster or backdrop is staged, a **current → new** panel above the tabs shows what is on your server beside what will replace it, and how many images the next apply would write. ([#143](https://github.com/diegopeixoto/posterpilot/pull/143))
+* **A Christmas theme, with light snow.** Deep pine, warm white text, a cranberry accent, and small flakes drifting slowly behind the content. The snow never crosses artwork, text or buttons, and stays still if your system asks for reduced motion. It is in Settings → Appearance with the other themes, all year. ([#143](https://github.com/diegopeixoto/posterpilot/pull/143))
+* **Borrow the theme for the holidays.** From 1 to 30 December PosterPilot offers the Christmas theme when it opens. Accepting is a loan: your own theme and its colours are not touched, and they come back by themselves on 31 December, or sooner with **Go back to my theme now** in Settings → Appearance. A bar at the top carries the season's greeting and can be closed. ([#143](https://github.com/diegopeixoto/posterpilot/pull/143))
+* **MediUX discovery that re-checks instead of re-downloading.** PosterPilot now follows MediUX's guidance for clients. Results it already has are re-validated, and an unchanged answer downloads nothing. A title MediUX does not have is remembered instead of asked for again on every run. When MediUX asks PosterPilot to slow down, every MediUX request waits for as long as it asks, and a long wait is reported as **rate limited** instead of leaving discovery hanging. ([#143](https://github.com/diegopeixoto/posterpilot/pull/143))
 
+### Upgrading
 
-### Under the hood
-
-* write 0.14.1 release notes ([#141](https://github.com/diegopeixoto/posterpilot/issues/141)) ([461a374](https://github.com/diegopeixoto/posterpilot/commit/461a3748bcebbbe9d6e4f4a71d9c8f96af21f55d))
+* No database migration. Rolling back to 0.14.1 is safe.
+* The item page no longer has collapsible sections, so the open/closed state it kept in the browser is unused.
+* `SEASONAL_GREETINGS=false` switches off the December greeting and the theme offer. The Christmas theme stays available in Settings.
 
 ## [0.14.1](https://github.com/diegopeixoto/posterpilot/compare/v0.14.0...v0.14.1) (2026-12-25)
 
