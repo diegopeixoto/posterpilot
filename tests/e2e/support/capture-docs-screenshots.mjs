@@ -86,13 +86,13 @@ const shots = [
 		// without this they came out byte-identical.
 		requiresItemId: true,
 		async prepare(page) {
-			// Frame the candidate grids. They sit below the fold and the first provider
-			// group is the only one expanded, so scroll rather than expand: the shot
-			// should show the page as it opens, just further down.
-			const grid = page.locator('[data-artwork-select]').first();
-			await grid.waitFor({ state: 'attached', timeout: 20_000 }).catch(() => undefined);
+			// Frame the artwork browser. It sits below the fold, so scroll to its tabs:
+			// the shot should show the page as it opens, just further down.
+			const tabs = page.locator('[data-artwork-tab]').first();
+			await tabs.waitFor({ state: 'attached', timeout: 20_000 }).catch(() => undefined);
 			await page.evaluate(() => {
-				document.querySelector('[data-artwork-select]')?.scrollIntoView({ block: 'center' });
+				document.querySelector('[data-artwork-tab]')?.scrollIntoView({ block: 'start' });
+				window.scrollBy({ top: -80, behavior: 'instant' });
 			});
 			await page.waitForTimeout(1200);
 		}
@@ -195,6 +195,7 @@ const shots = [
 		// dialog is built around, and the capture relies on it.
 		requiresItemId: true,
 		async prepare(page) {
+			await openPostersTab(page);
 			const trigger = page.locator('[data-artwork-preview]').first();
 			await trigger.scrollIntoViewIfNeeded();
 			await trigger.click();
@@ -237,18 +238,14 @@ const shots = [
 		readme: 'item-detail',
 		viewport: { width: 1280, height: 800 },
 		requiresItemId: true,
-		// Framed just above the TMDB group, which puts the widest run of discovered
-		// covers in shot. MediUX contributes many single-poster author sets, so aiming
-		// at "the first grid" reliably lands on a sparse one.
+		// Framed on the artwork browser as it opens: the tabs with their counts and
+		// the first rows of set cards.
 		async prepare(page) {
-			await expandArtworkGroups(page);
 			await page.evaluate(() => {
-				const header = [...document.querySelectorAll('button, h2, h3')].find((element) =>
-					/TMDB\s*·/i.test(element.textContent ?? '')
-				);
-				if (!header) return;
-				const top = header.getBoundingClientRect().top + window.scrollY;
-				window.scrollTo({ top: Math.max(0, top - 560), behavior: 'instant' });
+				const tab = document.querySelector('[data-artwork-tab]');
+				if (!tab) return;
+				const top = tab.getBoundingClientRect().top + window.scrollY;
+				window.scrollTo({ top: Math.max(0, top - 120), behavior: 'instant' });
 			});
 			await page.waitForTimeout(2500);
 		}
@@ -273,31 +270,14 @@ const shots = [
 		readme: 'artwork-preview',
 		viewport: { width: 1280, height: 800 },
 		requiresItemId: true,
-		// Opened from the largest group rather than the first tile: single-poster sets
-		// render "1 of 1", which hides what previous/next is for. A couple of tiles in
-		// from the group's start, so neither arrow is disabled in the shot.
+		// Opened a couple of tiles into the Posters tab, so neither arrow is disabled
+		// in the shot and the position reads as part of a longer run.
 		async prepare(page) {
-			await expandArtworkGroups(page);
-			const index = await page.evaluate(() => {
-				const tiles = [...document.querySelectorAll('[data-artwork-preview]')];
-				const counts = new Map();
-				for (const tile of tiles) {
-					const group = tile.closest('li, section, div[class*="rounded"]')?.parentElement;
-					if (group) counts.set(group, (counts.get(group) ?? 0) + 1);
-				}
-				let largest = null;
-				for (const [group, count] of counts) {
-					if (!largest || count > largest[1]) largest = [group, count];
-				}
-				const target = largest?.[0]?.querySelector('[data-artwork-preview]') ?? tiles[0];
-				target?.scrollIntoView({ block: 'center' });
-				return tiles.indexOf(target);
-			});
-			await page.waitForTimeout(500);
-			await page
-				.locator('[data-artwork-preview]')
-				.nth(Math.max(0, index + 2))
-				.click();
+			await openPostersTab(page);
+			const tiles = page.locator('[data-artwork-preview]');
+			const index = Math.min(2, Math.max(0, (await tiles.count()) - 1));
+			await tiles.nth(index).scrollIntoViewIfNeeded();
+			await tiles.nth(index).click();
 			await page.waitForSelector('#artwork-preview-image', { timeout: 20_000 });
 			await page.waitForTimeout(2000);
 		}
@@ -305,18 +285,18 @@ const shots = [
 ];
 
 /**
- * Reveal every collapsed artwork group, so a shot can be framed on what discovery
- * actually returned rather than on the collapsed headers.
+ * Open the Posters tab of the item page's artwork browser. The page opens on the
+ * set cards, and the tiles that enlarge a single image live on the kind tabs.
  *
- * Clicks are best effort: a group that refuses to open is one fewer grid in frame,
- * which is not worth failing a capture over.
+ * Best effort: a title with no posters leaves the tab disabled, which is one
+ * fewer grid in frame and not worth failing a capture over.
  */
-async function expandArtworkGroups(page) {
-	for (const toggle of await page.locator('button[aria-expanded="false"]').all()) {
-		await toggle.click().catch(() => undefined);
-		await page.waitForTimeout(60);
-	}
-	await page.waitForTimeout(1200);
+async function openPostersTab(page) {
+	await page
+		.locator('[data-artwork-tab="posters"]')
+		.click({ timeout: 10_000 })
+		.catch(() => undefined);
+	await page.waitForTimeout(800);
 }
 
 // The history shot is item-scoped; the operator supplies the id from the instance

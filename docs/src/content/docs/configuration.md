@@ -534,6 +534,7 @@ and are locked in the UI.
 | `INCREMENTAL_SYNC`        | Incremental sync          | on                                    | Skip unchanged items on repeat syncs (a full rescan stays available).                         |
 | `LIBRARY_DEFAULT_SORT`    | Library default sort      | `title`                               | Sort the library wall opens with: `title`, `year`, `rating`, `runtime`, `recent`, or `added`. |
 | `FUN_ENABLED`             | FUN section               | off                                   | Show the picker, Poster Match, ambient gallery, and session planner.                           |
+| `SEASONAL_GREETINGS`      | —                         | on                                    | Set to `false` to switch off the December greeting bar and the temporary Christmas theme offer. |
 | `THUMB_CACHE_TTL_DAYS`    | Thumbnail cache TTL       | `30`                                  | Days a cached provider preview image stays fresh before it is re-fetched.                     |
 | `THUMB_CACHE_MAX_MB`      | Thumbnail cache size      | `512`                                 | Max on-disk size of the thumbnail cache (MB) before least-recently-used eviction.             |
 | `AUTH_MODE`               | Security → mode           | `disabled`                            | Authentication mode: `disabled`, `local`, or `enabled`. Overrides the UI and locks the control. |

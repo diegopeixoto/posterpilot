@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { beforeNavigate, onNavigate, goto } from '$app/navigation';
+	import { beforeNavigate, onNavigate, goto, invalidateAll } from '$app/navigation';
 	import { page, updated } from '$app/state';
 	import { m } from '$lib/paraglide/messages';
 	import { setLocale } from '$lib/paraglide/runtime';
@@ -11,6 +11,13 @@
 	import WhatsNewModal from '$lib/components/WhatsNewModal.svelte';
 	import Toaster from '$lib/components/Toaster.svelte';
 	import TmdbRepairBanner from '$lib/components/TmdbRepairBanner.svelte';
+	import SeasonalGreetingBar from '$lib/components/SeasonalGreetingBar.svelte';
+	import SeasonalThemeDialog from '$lib/components/SeasonalThemeDialog.svelte';
+	import {
+		formatSeasonDay,
+		sendSeasonalAction,
+		type SeasonalAction
+	} from '$lib/theming/seasonal.client';
 	import { toasts } from '$lib/stores/toasts.svelte';
 	import { chrome } from '$lib/stores/chrome.svelte';
 
@@ -163,10 +170,56 @@
 		}
 	}
 
+	// ---- December greeting and theme loan ---------------------------------------
+	// The server decides what is in season (it owns the clock and the saved
+	// choices); this only draws it. The sign-in and setup screens stay plain: there
+	// is no session to remember an answer against, and setup has its own job.
+	const seasonal = $derived(
+		page.url.pathname.startsWith('/login') || page.url.pathname.startsWith('/setup')
+			? null
+			: (data.appearance?.seasonal ?? null)
+	);
+	const seasonalUntil = $derived(seasonal ? formatSeasonDay(seasonal.lastDay, data.locale) : '');
+	let seasonalBusy = $state(false);
+	let seasonalOfferOpen = $state(false);
+	// Closed at once on click; the server write that makes it stick follows.
+	let greetingClosed = $state(false);
+	let offerAnswered = $state(false);
+	// The offer waits for the update check, so it never opens underneath (or on
+	// top of) the "What's new" modal that the same check may raise.
+	let updateChecked = $state(false);
+	$effect(() => {
+		if (updateChecked && seasonal?.offer && !offerAnswered && !whatsNewOpen) {
+			seasonalOfferOpen = true;
+		}
+	});
+
+	async function seasonalAction(action: SeasonalAction) {
+		seasonalBusy = true;
+		const ok = await sendSeasonalAction(action);
+		seasonalBusy = false;
+		if (!ok) {
+			toasts.error(m.seasonal_failed());
+			return;
+		}
+		await invalidateAll();
+	}
+	function answerOffer(action: 'start' | 'decline') {
+		offerAnswered = true;
+		seasonalOfferOpen = false;
+		void seasonalAction(action);
+	}
+	function dismissGreeting() {
+		greetingClosed = true;
+		void seasonalAction('dismiss_greeting');
+	}
+
 	onMount(() => {
 		appHydrated = true;
 		// Decide whether to show the "What's new" modal only once the check resolves.
-		void refreshUpdate().then(maybeShowWhatsNew);
+		void refreshUpdate()
+			.then(maybeShowWhatsNew)
+			.finally(() => (updateChecked = true));
 
 		// Re-check periodically and when the tab regains focus, so a long-open
 		// dashboard notices a new release without a full restart/reload.
@@ -383,6 +436,10 @@
 		</div>
 	</header>
 
+	{#if seasonal?.greeting && !greetingClosed}
+		<SeasonalGreetingBar ondismiss={dismissGreeting} />
+	{/if}
+
 	{#if data.maintenanceActive}
 		<div
 			class="border-b border-amber-900/50 bg-amber-950/40 px-4 py-2 text-center text-sm text-amber-300"
@@ -477,5 +534,16 @@
 	body={whatsNew.body}
 	url={whatsNew.url}
 />
+
+{#if seasonal}
+	<SeasonalThemeDialog
+		bind:open={seasonalOfferOpen}
+		themeId={seasonal.themeId}
+		until={seasonalUntil}
+		busy={seasonalBusy}
+		onaccept={() => answerOffer('start')}
+		ondecline={() => answerOffer('decline')}
+	/>
+{/if}
 
 <Toaster />

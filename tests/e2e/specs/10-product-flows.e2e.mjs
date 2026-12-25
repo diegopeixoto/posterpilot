@@ -670,6 +670,8 @@ test.describe
 		});
 
 		await gotoHydrated(page, `/item/${itemId}`);
+		// The page opens on the sets; tiles that stage one image live on the kind tabs.
+		await page.locator('[data-artwork-tab="posters"]').click();
 		const select = page.locator('button[data-artwork-select]');
 		const enlarge = page.locator('button[data-artwork-preview]');
 		await expect(select.first()).toBeVisible();
@@ -807,18 +809,16 @@ test.describe
 				name: t('item_candidate_label', { kind: t('item_poster'), provider: 'tmdb' })
 			});
 
-			// Only the first provider opens by default; open every group and set.
-			const groups = page.locator('section', { has: page.locator('[data-artwork-select]') });
-			const expandAll = async () => {
-				const collapsed = groups.locator('button[aria-expanded="false"]');
-				for (let guard = 0; guard < 20 && (await collapsed.count()) > 0; guard += 1) {
-					await collapsed.first().click();
-				}
-				await expect(collapsed).toHaveCount(0);
-			};
+			// Every poster from every provider sits on the Posters tab; its count is the
+			// same number the grid shows.
+			const postersTab = page.locator('[data-artwork-tab="posters"]');
+			const backdropsTab = page.locator('[data-artwork-tab="backgrounds"]');
 			const tiles = page.locator('button[data-artwork-select]');
-			await expandAll();
-			await expect(tiles).toHaveCount(7);
+			await postersTab.click();
+			await expect(postersTab).toHaveAttribute('aria-selected', 'true');
+			// The MediUX poster plus the five TMDB covers.
+			await expect(tiles).toHaveCount(6);
+			await expect(postersTab).toContainText('6');
 			await expect(tmdbPosters).toHaveCount(5);
 
 			await picker.selectOption('da');
@@ -826,14 +826,17 @@ test.describe
 				page.getByText(t('item_language_filter_hidden', { language: 'Dansk', hidden: 2 }))
 			).toBeVisible();
 			await expect(page.getByText(t('item_language_choice_note'))).toBeVisible();
-			await expandAll();
-			// MediUX pair + both Danish covers + the textless one.
-			await expect(tiles).toHaveCount(5);
+			// MediUX poster + both Danish covers + the textless one.
+			await expect(tiles).toHaveCount(4);
+			await expect(postersTab).toContainText('4');
 			await expect(tmdbPosters).toHaveCount(3);
+			// The MediUX backdrop never carries a language, so it survives the pick.
+			await backdropsTab.click();
+			await expect(tiles).toHaveCount(1);
+			await postersTab.click();
 
 			await picker.selectOption('any');
-			await expandAll();
-			await expect(tiles).toHaveCount(7);
+			await expect(tiles).toHaveCount(6);
 			expect(settingsWrites, 'the picker must not write the saved preference').toEqual([]);
 			await expectNoHorizontalOverflow(page);
 		} finally {

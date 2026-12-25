@@ -18,6 +18,7 @@
 	import type { TmdbArtworkLanguage } from '$lib/tmdb-artwork-language';
 	import { m } from '$lib/paraglide/messages';
 	import { toasts } from '$lib/stores/toasts.svelte';
+	import { formatSeasonDay, sendSeasonalAction } from '$lib/theming/seasonal.client';
 
 	let { data } = $props();
 	const initialData = untrack(() => data);
@@ -350,6 +351,19 @@
 	const serverLabel = $derived(
 		serverType === 'jellyfin' ? 'Jellyfin' : serverType === 'emby' ? 'Emby' : 'Plex'
 	);
+
+	// End the December theme loan early; the saved theme is what comes back.
+	let seasonalBusy = $state(false);
+	async function stopSeasonalTheme() {
+		seasonalBusy = true;
+		const ok = await sendSeasonalAction('stop');
+		seasonalBusy = false;
+		if (!ok) {
+			toasts.error(m.seasonal_failed());
+			return;
+		}
+		await invalidateAll();
+	}
 </script>
 
 <svelte:head><title>{m.settings_title()} · PosterPilot</title></svelte:head>
@@ -475,7 +489,27 @@
 	{:else if tab === 'language'}
 		<LanguageSettings initialLocale={data.locale} availableLocales={data.availableLocales} />
 	{:else if tab === 'appearance'}
-		<AppearanceSettings initial={data.appearance} />
+		{#if data.appearance.seasonal?.active}
+			<!-- The theme on screen is on loan; the picker below still shows the saved
+			     one, so say which is which and offer the way back. -->
+			<div
+				class="flex flex-wrap items-center justify-between gap-3 rounded-surface border border-accent-900/50 bg-accent-950/40 p-3"
+				role="status"
+			>
+				<p class="text-sm text-accent-200">
+					{m.seasonal_theme_active({
+						date: formatSeasonDay(data.appearance.seasonal.lastDay, data.locale)
+					})}
+				</p>
+				<button
+					type="button"
+					class="btn btn-ghost min-h-11"
+					disabled={seasonalBusy}
+					onclick={stopSeasonalTheme}>{m.seasonal_theme_stop()}</button
+				>
+			</div>
+		{/if}
+		<AppearanceSettings initial={data.appearance} onthemesaved={() => void invalidateAll()} />
 	{:else if tab === 'security'}
 		<SecuritySettings auth={data.auth} />
 	{:else}
