@@ -5,6 +5,7 @@ import { posterCandidates } from '$lib/server/db/schema';
 import { resolveConfig, type AppConfig } from '$lib/server/config';
 import { resolveDataPaths } from '$lib/server/data-paths';
 import { fetchJson, fetchText } from '$lib/server/http';
+import { USER_AGENT } from '$lib/server/ua';
 import { createMediaServer } from '$lib/server/media-server';
 import {
 	PROVIDER_ORDER,
@@ -155,7 +156,11 @@ function providerRemoteCheck(provider: ProviderId, config: AppConfig): () => Pro
 		case 'mediux':
 			return () =>
 				remoteCheck(() =>
-					fetchText('https://mediux.pro/', { retries: 0, timeoutMs: CHECK_TIMEOUT_MS })
+					fetchJson('https://api.mediux.io/config', {
+						headers: { 'User-Agent': USER_AGENT },
+						retries: 0,
+						timeoutMs: CHECK_TIMEOUT_MS
+					})
 				);
 		case 'theposterdb':
 			return () =>

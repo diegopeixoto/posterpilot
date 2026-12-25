@@ -195,7 +195,7 @@ environment variable.
 
 | Provider        | Default | Needs a key       | Notes                                                           |
 | --------------- | ------- | ----------------- | --------------------------------------------------------------- |
-| **MediUX**      | on      | no                | Scraped poster/background sets with uploader attribution.       |
+| **MediUX**      | on      | no                | Poster, background, season and title card sets from the Mediux API, with creator attribution.|
 | **TMDB**        | on      | reuses `TMDB_KEY` | Posters and backdrops from the TMDB images endpoint.            |
 | **Fanart.tv**   | off     | `FANART_KEY`      | Posters, backgrounds, and logos from the Fanart.tv API.         |
 | **ThePosterDB** | off     | no                | Scraped community poster/background sets, throttled and cached. Optional account sign-in (below). |

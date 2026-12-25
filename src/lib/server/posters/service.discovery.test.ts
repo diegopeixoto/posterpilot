@@ -15,12 +15,13 @@ vi.mock('$lib/server/db', async () => {
 vi.mock('$lib/server/events', () => ({ logEvent: vi.fn(async () => undefined) }));
 // Scraped providers cache parsed results through fetchParsed; route it through the
 // fetchText mock so each test controls the page body and the provider's parse still runs.
-vi.mock('$lib/server/http', () => {
+vi.mock('$lib/server/http', async () => {
+	const { HttpStatusError } = await import('$lib/server/http/http-status-error');
 	const fetchText = vi.fn();
 	const fetchParsed = vi.fn(async (url: string, opts: { parse: (body: string) => unknown }) =>
 		opts.parse(await fetchText(url, opts))
 	);
-	return { fetchText, fetchJson: vi.fn(), fetchParsed };
+	return { fetchText, fetchJson: vi.fn(), fetchParsed, HttpStatusError };
 });
 vi.mock('./score-weights', () => ({
 	getScoreWeights: vi.fn(async () => ({
@@ -42,7 +43,7 @@ import {
 	providerDiscoveryRuns,
 	serverInstances
 } from '$lib/server/db/schema';
-import { fetchText } from '$lib/server/http';
+import { fetchText, HttpStatusError } from '$lib/server/http';
 import { loginToThePosterDb } from './providers/theposterdb-auth';
 import { discoverForItem } from './service';
 
@@ -56,7 +57,6 @@ const config = {
 let item: typeof mediaItems.$inferSelect;
 const search =
 	'<a href="https://theposterdb.com/posters/123"><strong>Test Movie</strong> (2001)</a>';
-const challenge = '<form id="challenge-form" action="/cdn-cgi/challenge-platform/x"></form>';
 
 beforeEach(async () => {
 	vi.mocked(fetchText).mockReset();
@@ -96,8 +96,8 @@ describe('discovery outcome persistence', () => {
 			score: 0
 		});
 		vi.mocked(fetchText).mockImplementation(async (url) =>
-			url.includes('mediux.pro')
-				? challenge
+			url.includes('mediux.io')
+				? Promise.reject(new HttpStatusError('HTTP 403', 403))
 				: url.includes('/search?')
 					? search
 					: '<img src="https://theposterdb.com/api/assets/111">'

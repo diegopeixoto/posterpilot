@@ -1,81 +1,152 @@
 /**
- * Network orchestration for MediaUX (mediux.pro) scraping.
+ * Network orchestration for Mediux discovery through its Public API (api.mediux.io).
  *
- * mediux.pro is a Next.js app whose per-set pages (`/sets/{id}`) now 500 site-wide.
- * The listing page (`/movies/{id}` or `/shows/{id}`) still serves the item's full
- * set/file data in its embedded RSC payload, so discovery is a single fetch of the
- * listing page plus pure parsing — no per-set requests, no fan-out.
+ * A Movie costs two requests: the TMDB lookup (a redirect to the Movie) and its Assets.
+ * A Show adds one request per Season, because Season posters and title cards are listed
+ * per Season. Each response's parsed result is cached (see http/parsed-cache.ts), so a
+ * re-run within the cache TTL sends nothing. Mapping lives in `api.ts`.
  */
 
-import { fetchParsed } from '$lib/server/http';
-import { BROWSER_USER_AGENT } from '$lib/server/ua';
+import { fetchParsed, HttpStatusError } from '$lib/server/http';
+import { USER_AGENT } from '$lib/server/ua';
 import type { MediuxSet, TmdbMediaType } from '$lib/server/types';
-import { decodeRscPayload, parseListingSets } from './parser';
+import { ProviderScrapeError } from '$lib/server/posters/providers/scrape-error';
 import {
-	isCloudflareChallenge,
-	ProviderScrapeError
-} from '$lib/server/posters/providers/scrape-error';
+	groupIntoSets,
+	MEDIUX_API_BASE,
+	mediuxData,
+	placeSeasonAssets,
+	placeTitleAssets,
+	showSeasons,
+	type PlacedAsset
+} from './api';
 
-const BASE_URL = 'https://mediux.pro';
-
-/** Options for a discovery run. delayMs/concurrency are accepted for API stability but unused (single request). */
+/** Options for a discovery run. delayMs is accepted for API stability but unused. */
 export interface DiscoverOptions {
 	delayMs?: number;
+	/** Parallel Season requests for a Show; Mediux asks clients to keep this low. */
 	concurrency?: number;
 	cacheTtlDays: number;
 	forceRefresh?: boolean;
 }
 
-function listingUrl(tmdbId: string, mediaType: TmdbMediaType): string {
-	const segment = mediaType === 'movie' ? 'movies' : 'shows';
-	return `${BASE_URL}/${segment}/${tmdbId}`;
+/** Mediux asks for a handful of parallel requests at most. */
+const MAX_SEASON_CONCURRENCY = 3;
+
+/** Bump when a parser's output shape changes, so cached results are not reused. */
+const PARSE_VERSION = 'v1';
+
+class NotFound extends Error {}
+
+/**
+ * GET one Public API route and parse its `data`. A 404 resolves to `NotFound` (the title
+ * isn't on Mediux), a 403 is a block, and a body that isn't a Mediux envelope is
+ * unreadable. Errors thrown while parsing are never cached.
+ */
+async function request<T>(
+	path: string,
+	parseKey: string,
+	parse: (data: unknown) => T,
+	opts: DiscoverOptions
+): Promise<T | NotFound> {
+	try {
+		return await fetchParsed(`${MEDIUX_API_BASE}${path}`, {
+			// Mediux asks clients to name themselves so it can reach them before blocking.
+			headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+			cacheTtlDays: opts.cacheTtlDays,
+			forceRefresh: opts.forceRefresh,
+			retries: 2,
+			parseKey: `mediux-api:${PARSE_VERSION}:${parseKey}`,
+			parse: (body) => {
+				let data: unknown;
+				try {
+					data = mediuxData(body);
+				} catch {
+					throw new ProviderScrapeError(
+						'mediux_payload_unreadable',
+						'Mediux returned a response that is not valid API JSON.'
+					);
+				}
+				return parse(data);
+			}
+		});
+	} catch (error) {
+		if (error instanceof HttpStatusError) {
+			if (error.status === 404 || error.status === 410) return new NotFound();
+			if (error.status === 403) {
+				throw new ProviderScrapeError('mediux_blocked', `Mediux refused the request (HTTP 403).`);
+			}
+		}
+		throw error;
+	}
+}
+
+function titleId(data: unknown): number {
+	const id = (data as { id?: unknown } | null)?.id;
+	if (typeof id !== 'number') {
+		throw new ProviderScrapeError('mediux_payload_unreadable', 'Mediux title has no id.');
+	}
+	return id;
+}
+
+async function mapLimit<T, R>(
+	items: T[],
+	limit: number,
+	fn: (item: T) => Promise<R>
+): Promise<R[]> {
+	const results: R[] = new Array(items.length);
+	let next = 0;
+	const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
+		while (next < items.length) {
+			const index = next++;
+			results[index] = await fn(items[index]);
+		}
+	});
+	await Promise.all(workers);
+	return results;
 }
 
 /**
- * Discover MediaUX artwork candidates for a TMDB id by fetching its listing page
- * and parsing the embedded payload. Returns one `MediuxSet` per set that yielded
- * at least one candidate, newest set first. Empty when the item has no MediaUX
- * artwork; explicit block pages or undecodable RSC chunks also fail the discovery.
+ * Discover Mediux artwork candidates for a TMDB id. Returns one `MediuxSet` per Set that
+ * holds artwork for the title, newest first. Empty when Mediux has no such title or no
+ * artwork for it; a block (HTTP 403) or an unreadable response fails the discovery.
  */
 export async function discoverCandidates(
 	tmdbId: string,
 	mediaType: TmdbMediaType,
 	opts: DiscoverOptions
 ): Promise<MediuxSet[]> {
-	// The listing page is ~1 MB (up to ~12 MB) of Next.js payload; cache only the parsed
-	// sets. tmdbId and mediaType are in the URL, so the key already covers the parser inputs.
-	// The block and payload checks run inside `parse`: a page that throws there is never
-	// cached, so a challenge page cannot pin a block for the whole cache TTL.
-	return fetchParsed(listingUrl(tmdbId, mediaType), {
-		headers: { 'User-Agent': BROWSER_USER_AGENT, Accept: 'text/html' },
-		cacheTtlDays: opts.cacheTtlDays,
-		forceRefresh: opts.forceRefresh,
-		retries: 2,
-		parseKey: 'mediux-listing-sets:v1',
-		parse: (html) => parseListingPage(html, tmdbId, mediaType)
-	});
-}
+	if (!/^\d+$/.test(tmdbId)) return [];
+	const family = mediaType === 'movie' ? 'movies' : 'shows';
 
-function parseListingPage(html: string, tmdbId: string, mediaType: TmdbMediaType): MediuxSet[] {
-	if (isCloudflareChallenge(html)) {
-		throw new ProviderScrapeError('mediux_blocked', 'MediUX returned a Cloudflare challenge.');
-	}
-	// A page with no RSC marker may be a legitimate not-found page; only flag
-	// malformed chunks when the page actually claims to contain an RSC payload.
-	const scripts = [
-		...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)
-	]
-		.map((match) => match[1])
-		.join('');
-	if (
-		/self\.__next_f\.push\(\[\d+,"/.test(scripts) &&
-		!decodeRscPayload(scripts) &&
-		!/self\.__next_f\.push\(\[\d+,""\]\)/.test(scripts)
-	) {
-		throw new ProviderScrapeError(
-			'mediux_payload_unreadable',
-			'MediUX returned an unreadable RSC payload.'
-		);
-	}
-	return parseListingSets(html, tmdbId, mediaType);
+	// The lookup redirects to the title itself, whose detail also lists a Show's Seasons.
+	const title = await request(
+		`/${family}/tmdb/${tmdbId}`,
+		`${family}-title`,
+		(data) => ({ id: titleId(data), seasons: mediaType === 'tv' ? showSeasons(data) : [] }),
+		opts
+	);
+	if (title instanceof NotFound) return [];
+
+	const placed: PlacedAsset[] = [];
+	const titleAssets = await request(
+		`/${family}/${title.id}/assets`,
+		'title-assets',
+		placeTitleAssets,
+		opts
+	);
+	if (!(titleAssets instanceof NotFound)) placed.push(...titleAssets);
+
+	const limit = Math.min(opts.concurrency ?? MAX_SEASON_CONCURRENCY, MAX_SEASON_CONCURRENCY);
+	const seasons = await mapLimit(title.seasons, limit, (season) =>
+		request(
+			`/seasons/${season.id}/assets`,
+			`season-assets:${season.seasonNumber}`,
+			(data) => placeSeasonAssets(data, season.seasonNumber),
+			opts
+		)
+	);
+	for (const season of seasons) if (!(season instanceof NotFound)) placed.push(...season);
+
+	return groupIntoSets(placed);
 }

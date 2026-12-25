@@ -223,7 +223,7 @@ indépendamment, dans les paramètres ou via sa variable d'environnement.
 
 | Fournisseur     | Par défaut | Clé requise          | Notes                                                                              |
 | --------------- | ---------- | -------------------- | ---------------------------------------------------------------------------------- |
-| **MediUX**      | activé     | non                  | Sets d'affiches/arrière-plans collectés, avec attribution du contributeur.         |
+| **MediUX**      | activé     | non                  | Sets d'affiches, arrière-plans, saisons et cartes de titre issus de l'API Mediux, avec attribution du créateur.|
 | **TMDB**        | activé     | réutilise `TMDB_KEY` | Affiches et arrière-plans issus du point de terminaison d'images de TMDB.          |
 | **Fanart.tv**   | désactivé  | `FANART_KEY`         | Affiches, arrière-plans et logos issus de l'API Fanart.tv.                         |
 | **ThePosterDB** | désactivé  | non                  | Sets communautaires d'affiches/arrière-plans collectés, avec limitation de débit et cache. Connexion facultative à un compte (ci-dessous). |

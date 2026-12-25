@@ -87,7 +87,7 @@ export interface MediuxCandidate {
 	setAuthor: string | null;
 	/** Stable provider-native identity when the source reports one. */
 	providerAssetId: string | null;
-	/** Canonical destination asset, e.g. https://api.mediux.pro/assets/<file_id>. */
+	/** Canonical destination asset, e.g. https://img.mediux.io/assets/original/<id>.<ext>. */
 	url: string;
 	/** Smaller representation of the same asset when the provider offers one. */
 	previewUrl: string | null;
