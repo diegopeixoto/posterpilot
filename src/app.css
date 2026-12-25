@@ -244,7 +244,7 @@
 
 /* Christmas: a seasonal look, offered each December and never a default. Deep
    pine instead of neutral black, warm paper-white text, and one cranberry accent.
-   Quiet on purpose: no animation, nothing that competes with the artwork. */
+   Quiet on purpose: nothing that competes with the artwork. */
 [data-theme='christmas'] {
 	--pp-background: #0b1410;
 	--pp-surface: #14211b;
@@ -638,27 +638,58 @@ body {
    shared component classes and chrome only, never bare elements.
    ------------------------------------------------------------------------ */
 
-/* Christmas — a still night sky behind the page: a warm glow from the top and a
-   few fixed points of light, drawn with gradients so there is nothing to
-   animate, load or switch off for reduced motion. The header carries a thin
-   gold line; that and the cranberry accent are the whole theme. */
+/* Christmas — a warm glow from the top of the page and light snow behind the
+   content. The snow is two tiled layers of small dots drifting down at different
+   speeds; it sits under everything (`z-index: -1`), so it never crosses artwork,
+   text or a control, and cards only let a trace of it through. Under
+   `prefers-reduced-motion` the shared rule above stops it, leaving still flakes.
+   The header carries a thin gold line; that and the cranberry accent are the
+   rest of the theme. */
 [data-theme='christmas'] {
 	--pp-background-gradient:
-		radial-gradient(1.5px 1.5px at 12% 18%, rgb(255 255 255 / 0.55) 50%, transparent 51%),
-		radial-gradient(1px 1px at 27% 42%, rgb(255 255 255 / 0.4) 50%, transparent 51%),
-		radial-gradient(1.5px 1.5px at 44% 11%, rgb(255 255 255 / 0.5) 50%, transparent 51%),
-		radial-gradient(1px 1px at 58% 31%, rgb(255 255 255 / 0.35) 50%, transparent 51%),
-		radial-gradient(1.5px 1.5px at 71% 16%, rgb(255 255 255 / 0.5) 50%, transparent 51%),
-		radial-gradient(1px 1px at 84% 38%, rgb(255 255 255 / 0.4) 50%, transparent 51%),
-		radial-gradient(1px 1px at 93% 9%, rgb(255 255 255 / 0.45) 50%, transparent 51%),
-		radial-gradient(1px 1px at 6% 61%, rgb(255 255 255 / 0.3) 50%, transparent 51%),
-		radial-gradient(1px 1px at 36% 72%, rgb(255 255 255 / 0.25) 50%, transparent 51%),
-		radial-gradient(1px 1px at 65% 66%, rgb(255 255 255 / 0.3) 50%, transparent 51%),
 		radial-gradient(ellipse 80% 45% at 50% 0%, rgb(192 38 45 / 0.16), transparent 70%),
 		linear-gradient(180deg, #10201a 0%, #0b1410 55%, #0b1410 100%);
 }
 [data-theme='christmas'] header {
 	box-shadow: inset 0 2px 0 #c9a227;
+}
+html[data-theme='christmas'] body::before,
+html[data-theme='christmas'] body::after {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+}
+html[data-theme='christmas'] body::before {
+	background-image:
+		radial-gradient(2px 2px at 20px 30px, rgb(255 255 255 / 0.5) 50%, transparent 51%),
+		radial-gradient(2px 2px at 130px 90px, rgb(255 255 255 / 0.4) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 210px 160px, rgb(255 255 255 / 0.45) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 70px 220px, rgb(255 255 255 / 0.35) 50%, transparent 51%);
+	background-size: 260px 260px;
+	animation: pp-snow-near 26s linear infinite;
+}
+html[data-theme='christmas'] body::after {
+	background-image:
+		radial-gradient(1.5px 1.5px at 50px 60px, rgb(255 255 255 / 0.3) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 170px 20px, rgb(255 255 255 / 0.25) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 290px 190px, rgb(255 255 255 / 0.3) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 110px 300px, rgb(255 255 255 / 0.2) 50%, transparent 51%),
+		radial-gradient(1.5px 1.5px at 330px 340px, rgb(255 255 255 / 0.25) 50%, transparent 51%);
+	background-size: 380px 380px;
+	animation: pp-snow-far 48s linear infinite;
+}
+/* Each layer travels exactly one tile, so the loop has no seam. */
+@keyframes pp-snow-near {
+	to {
+		background-position: 0 260px;
+	}
+}
+@keyframes pp-snow-far {
+	to {
+		background-position: 0 380px;
+	}
 }
 
 /* Overseerr — soft, glassy, elevated. An indigo wash behind the page, cards

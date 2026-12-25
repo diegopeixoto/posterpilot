@@ -117,7 +117,7 @@ export const BUILTIN_THEMES: Theme[] = [
 		family: 'base',
 		colorScheme: 'dark',
 		// Offered every December (see `seasonal.ts`), and pickable all year like any
-		// other theme. The night-sky backdrop is the identity, so the background
+		// other theme. The snowy night backdrop is the identity, so the background
 		// stays locked; accent and radius are the user's.
 		customizable: { accent: true, background: false, backgroundImage: false, radius: true },
 		swatches: ['#0b1410', '#14211b', '#c0262d']
