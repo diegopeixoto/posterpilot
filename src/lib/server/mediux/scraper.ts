@@ -7,7 +7,7 @@
  * listing page plus pure parsing — no per-set requests, no fan-out.
  */
 
-import { fetchText } from '$lib/server/http';
+import { fetchParsed } from '$lib/server/http';
 import { BROWSER_USER_AGENT } from '$lib/server/ua';
 import type { MediuxSet, TmdbMediaType } from '$lib/server/types';
 import { decodeRscPayload, parseListingSets } from './parser';
@@ -42,15 +42,21 @@ export async function discoverCandidates(
 	mediaType: TmdbMediaType,
 	opts: DiscoverOptions
 ): Promise<MediuxSet[]> {
-	const html = await fetchText(listingUrl(tmdbId, mediaType), {
+	// The listing page is ~1 MB (up to ~12 MB) of Next.js payload; cache only the parsed
+	// sets. tmdbId and mediaType are in the URL, so the key already covers the parser inputs.
+	// The block and payload checks run inside `parse`: a page that throws there is never
+	// cached, so a challenge page cannot pin a block for the whole cache TTL.
+	return fetchParsed(listingUrl(tmdbId, mediaType), {
 		headers: { 'User-Agent': BROWSER_USER_AGENT, Accept: 'text/html' },
 		cacheTtlDays: opts.cacheTtlDays,
 		forceRefresh: opts.forceRefresh,
 		retries: 2,
-		// A 200 challenge page must not be cached, or the block would outlive the
-		// request that hit it for the whole cache TTL.
-		isCacheableBody: (body) => !isCloudflareChallenge(body)
+		parseKey: 'mediux-listing-sets:v1',
+		parse: (html) => parseListingPage(html, tmdbId, mediaType)
 	});
+}
+
+function parseListingPage(html: string, tmdbId: string, mediaType: TmdbMediaType): MediuxSet[] {
 	if (isCloudflareChallenge(html)) {
 		throw new ProviderScrapeError('mediux_blocked', 'MediUX returned a Cloudflare challenge.');
 	}

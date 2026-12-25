@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { discoverCandidates } from './scraper';
 
-vi.mock('$lib/server/http', () => ({ fetchText: vi.fn() }));
+// Providers cache parsed results through fetchParsed; route it through the fetchText
+// mock so each test controls the page body and fetchParsed's parse still runs on it.
+vi.mock('$lib/server/http', () => {
+	const fetchText = vi.fn();
+	const fetchParsed = vi.fn(
+		async (url: string, opts: { parse: (body: string) => unknown }) =>
+			opts.parse(await fetchText(url, opts))
+	);
+	return { fetchText, fetchParsed };
+});
 import { fetchText } from '$lib/server/http';
 
 const options = { cacheTtlDays: 0 };
