@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.0](https://github.com/diegopeixoto/posterpilot/compare/v0.14.1...v0.15.0) (2026-12-25)
+
+
+### Features
+
+* Christmas update with a new artwork browser, a Christmas theme and gentler Mediux access ([#143](https://github.com/diegopeixoto/posterpilot/issues/143)) ([474f644](https://github.com/diegopeixoto/posterpilot/commit/474f6448f77b075b7ee312293ff1f6abc37c8acd))
+
+
+### Under the hood
+
+* write 0.14.1 release notes ([#141](https://github.com/diegopeixoto/posterpilot/issues/141)) ([461a374](https://github.com/diegopeixoto/posterpilot/commit/461a3748bcebbbe9d6e4f4a71d9c8f96af21f55d))
+
 ## [0.14.1](https://github.com/diegopeixoto/posterpilot/compare/v0.14.0...v0.14.1) (2026-12-25)
 
 MediUX works again after its move to mediux.io. Library syncs no longer eat memory or freeze the server, provider failures stop hiding as "no artwork", and failed jobs say why.
