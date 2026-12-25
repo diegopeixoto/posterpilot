@@ -5,9 +5,8 @@ import { discoverCandidates } from './scraper';
 // mock so each test controls the page body and fetchParsed's parse still runs on it.
 vi.mock('$lib/server/http', () => {
 	const fetchText = vi.fn();
-	const fetchParsed = vi.fn(
-		async (url: string, opts: { parse: (body: string) => unknown }) =>
-			opts.parse(await fetchText(url, opts))
+	const fetchParsed = vi.fn(async (url: string, opts: { parse: (body: string) => unknown }) =>
+		opts.parse(await fetchText(url, opts))
 	);
 	return { fetchText, fetchParsed };
 });

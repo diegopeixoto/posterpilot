@@ -138,11 +138,17 @@ export const thePosterDbProvider: PosterProvider = {
 
 function assertNotBlocked(html: string): void {
 	if (isCloudflareChallenge(html)) {
-		throw new ProviderScrapeError('theposterdb_blocked', 'ThePosterDB returned a Cloudflare challenge.');
+		throw new ProviderScrapeError(
+			'theposterdb_blocked',
+			'ThePosterDB returned a Cloudflare challenge.'
+		);
 	}
 }
 
-function parseSetPage(html: string): { sets: ReturnType<typeof parseThePosterDbAssets>; placeholderOnly: boolean } {
+function parseSetPage(html: string): {
+	sets: ReturnType<typeof parseThePosterDbAssets>;
+	placeholderOnly: boolean;
+} {
 	assertNotBlocked(html);
 	const sets = parseThePosterDbAssets(html);
 	// Authenticated cards also carry a fallback img; only a poster card with

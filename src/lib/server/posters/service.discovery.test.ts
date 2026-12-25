@@ -17,9 +17,8 @@ vi.mock('$lib/server/events', () => ({ logEvent: vi.fn(async () => undefined) })
 // fetchText mock so each test controls the page body and the provider's parse still runs.
 vi.mock('$lib/server/http', () => {
 	const fetchText = vi.fn();
-	const fetchParsed = vi.fn(
-		async (url: string, opts: { parse: (body: string) => unknown }) =>
-			opts.parse(await fetchText(url, opts))
+	const fetchParsed = vi.fn(async (url: string, opts: { parse: (body: string) => unknown }) =>
+		opts.parse(await fetchText(url, opts))
 	);
 	return { fetchText, fetchJson: vi.fn(), fetchParsed };
 });
