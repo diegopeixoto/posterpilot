@@ -3,11 +3,16 @@
  *
  * A Movie costs two requests: the TMDB lookup (a redirect to the Movie) and its Assets.
  * A Show adds one request per Season, because Season posters and title cards are listed
- * per Season. Each response's parsed result is cached (see http/parsed-cache.ts), so a
- * re-run within the cache TTL sends nothing. Mapping lives in `api.ts`.
+ * per Season. Mapping lives in `api.ts`.
+ *
+ * Requests follow Mediux's client guidance (https://docs.mediux.io/api/guides/good-client.md):
+ * each parsed result is cached with its ETag, so a re-run within the cache TTL sends
+ * nothing and a later one only asks whether the response changed; a title Mediux doesn't
+ * have is remembered for the same TTL; identical requests in flight share one fetch; and
+ * a 429 or 503 pauses every Mediux request for as long as Mediux asks.
  */
 
-import { fetchParsed, HttpStatusError } from '$lib/server/http';
+import { fetchParsed, HostPausedError, HttpStatusError } from '$lib/server/http';
 import { USER_AGENT } from '$lib/server/ua';
 import type { MediuxSet, TmdbMediaType } from '$lib/server/types';
 import { ProviderScrapeError } from '$lib/server/posters/providers/scrape-error';
@@ -36,12 +41,19 @@ const MAX_SEASON_CONCURRENCY = 3;
 /** Bump when a parser's output shape changes, so cached results are not reused. */
 const PARSE_VERSION = 'v1';
 
+/** Mediux asks for at least ten minutes after a 429 that doesn't say how long to wait. */
+const RATE_LIMIT_PAUSE_MS = 10 * 60_000;
+
 class NotFound extends Error {}
+
+/** What the cache keeps for a route: its parsed data, or that Mediux doesn't have it. */
+type Cached<T> = { found: true; value: T } | { found: false };
 
 /**
  * GET one Public API route and parse its `data`. A 404 resolves to `NotFound` (the title
- * isn't on Mediux), a 403 is a block, and a body that isn't a Mediux envelope is
- * unreadable. Errors thrown while parsing are never cached.
+ * isn't on Mediux), a 403 is a block, a pause Mediux asked for is a rate limit, and a
+ * body that isn't a Mediux envelope is unreadable. Errors thrown while parsing are never
+ * cached.
  */
 async function request<T>(
 	path: string,
@@ -50,12 +62,15 @@ async function request<T>(
 	opts: DiscoverOptions
 ): Promise<T | NotFound> {
 	try {
-		return await fetchParsed(`${MEDIUX_API_BASE}${path}`, {
+		const cached = await fetchParsed<Cached<T>>(`${MEDIUX_API_BASE}${path}`, {
 			// Mediux asks clients to name themselves so it can reach them before blocking.
 			headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
 			cacheTtlDays: opts.cacheTtlDays,
 			forceRefresh: opts.forceRefresh,
 			retries: 2,
+			revalidate: true,
+			notFoundValue: { found: false },
+			rateLimitPauseMs: RATE_LIMIT_PAUSE_MS,
 			parseKey: `mediux-api:${PARSE_VERSION}:${parseKey}`,
 			parse: (body) => {
 				let data: unknown;
@@ -67,10 +82,17 @@ async function request<T>(
 						'Mediux returned a response that is not valid API JSON.'
 					);
 				}
-				return parse(data);
+				return { found: true, value: parse(data) };
 			}
 		});
+		return cached.found ? cached.value : new NotFound();
 	} catch (error) {
+		if (error instanceof HostPausedError) {
+			throw new ProviderScrapeError(
+				'mediux_rate_limited',
+				`Mediux asked PosterPilot to slow down; lookups resume in about ${Math.ceil(error.remainingMs / 60_000)} min.`
+			);
+		}
 		if (error instanceof HttpStatusError) {
 			if (error.status === 404 || error.status === 410) return new NotFound();
 			if (error.status === 403) {
