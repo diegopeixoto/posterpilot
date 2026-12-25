@@ -1,4 +1,4 @@
-import { fetchText } from '$lib/server/http';
+import { fetchParsed } from '$lib/server/http';
 import { BROWSER_USER_AGENT } from '$lib/server/ua';
 import type { AppConfig } from '$lib/server/config';
 import type { MediaItem } from '$lib/server/db/schema';
@@ -38,50 +38,41 @@ export const thePosterDbProvider: PosterProvider = {
 	isAvailable: (config) => config.providerThePosterDb,
 	async discover(item: MediaItem, config: AppConfig, opts) {
 		const attempt = async (cookie: string | null, forceRefresh?: boolean) => {
-			const get = (url: string) =>
-				fetchText(url, {
-					headers: {
-						'User-Agent': BROWSER_USER_AGENT,
-						Accept: 'text/html',
-						...(cookie ? { Cookie: cookie } : {})
-					},
-					cacheTtlDays: config.httpCacheTtlDays,
-					forceRefresh,
-					retries: 1,
-					// A 200 challenge page must not be cached, or the block would outlive
-					// the request that hit it for the whole cache TTL.
-					isCacheableBody: (body) => !isCloudflareChallenge(body)
-				});
+			// Only the parsed result of each page is cached, not the page itself (see
+			// http/parsed-cache.ts). The session cookie stays in the cache identity, as before.
+			// The challenge checks run inside `parse`: a page that throws there is never
+			// cached, so a block cannot outlive the request that hit it.
+			const request = {
+				headers: {
+					'User-Agent': BROWSER_USER_AGENT,
+					Accept: 'text/html',
+					...(cookie ? { Cookie: cookie } : {})
+				},
+				cacheTtlDays: config.httpCacheTtlDays,
+				forceRefresh,
+				retries: 1
+			};
 
 			const term = encodeURIComponent(`${item.title} ${item.year ?? ''}`.trim());
 			const section = item.type === 'show' ? 'shows' : 'movies';
-			const searchHtml = await get(`${BASE_URL}/search?term=${term}&section=${section}`);
-			if (isCloudflareChallenge(searchHtml)) {
-				throw new ProviderScrapeError(
-					'theposterdb_blocked',
-					'ThePosterDB returned a Cloudflare challenge.'
-				);
-			}
 			// The search page lists sets but embeds no poster images: the matching hit has
 			// to be opened. Chosen by title, not by rank — see bestThePosterDbResultId.
-			const setId = bestThePosterDbResultId(searchHtml, { title: item.title, year: item.year });
+			const want = { title: item.title, year: item.year };
+			const setId = await fetchParsed(`${BASE_URL}/search?term=${term}&section=${section}`, {
+				...request,
+				// The match depends on the wanted title and year, so they key the cached result.
+				parseKey: `theposterdb-search-match:v1:${JSON.stringify(want)}`,
+				parse: (html) => {
+					assertNotBlocked(html);
+					return bestThePosterDbResultId(html, want);
+				}
+			});
 			if (!setId) return { sets: [], placeholderOnly: false };
-			const html = await get(`${BASE_URL}/posters/${setId}`);
-			if (isCloudflareChallenge(html)) {
-				throw new ProviderScrapeError(
-					'theposterdb_blocked',
-					'ThePosterDB returned a Cloudflare challenge.'
-				);
-			}
-			const sets = parseThePosterDbAssets(html);
-			// Authenticated cards also carry a fallback img; only a poster card with
-			// no usable source anywhere on the page is evidence of placeholder-only output.
-			const placeholderOnly =
-				!sets.length &&
-				/<picture\b[^>]*>[\s\S]{0,2000}?<img\b[^>]*class=["'][^"']*\btpdb-poster\b[^"']*["'][^>]*src=["'][^"']*missing_poster\.jpg["'][^>]*>[\s\S]{0,200}?<\/picture>\s*<div\b[^>]*data-poster-id=["']\d+["']/i.test(
-					html
-				);
-			return { sets, placeholderOnly };
+			return fetchParsed(`${BASE_URL}/posters/${setId}`, {
+				...request,
+				parseKey: 'theposterdb-set-assets:v1',
+				parse: parseSetPage
+			});
 		};
 
 		const credentialsConfigured = Boolean(config.thePosterDbUsername && config.thePosterDbPassword);
@@ -144,3 +135,28 @@ export const thePosterDbProvider: PosterProvider = {
 		return result.sets;
 	}
 };
+
+function assertNotBlocked(html: string): void {
+	if (isCloudflareChallenge(html)) {
+		throw new ProviderScrapeError(
+			'theposterdb_blocked',
+			'ThePosterDB returned a Cloudflare challenge.'
+		);
+	}
+}
+
+function parseSetPage(html: string): {
+	sets: ReturnType<typeof parseThePosterDbAssets>;
+	placeholderOnly: boolean;
+} {
+	assertNotBlocked(html);
+	const sets = parseThePosterDbAssets(html);
+	// Authenticated cards also carry a fallback img; only a poster card with
+	// no usable source anywhere on the page is evidence of placeholder-only output.
+	const placeholderOnly =
+		!sets.length &&
+		/<picture\b[^>]*>[\s\S]{0,2000}?<img\b[^>]*class=["'][^"']*\btpdb-poster\b[^"']*["'][^>]*src=["'][^"']*missing_poster\.jpg["'][^>]*>[\s\S]{0,200}?<\/picture>\s*<div\b[^>]*data-poster-id=["']\d+["']/i.test(
+			html
+		);
+	return { sets, placeholderOnly };
+}

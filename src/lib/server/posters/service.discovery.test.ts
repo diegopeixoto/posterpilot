@@ -13,7 +13,15 @@ vi.mock('$lib/server/db', async () => {
 	return { db, databaseClient: client, migrateDb: async () => undefined };
 });
 vi.mock('$lib/server/events', () => ({ logEvent: vi.fn(async () => undefined) }));
-vi.mock('$lib/server/http', () => ({ fetchText: vi.fn(), fetchJson: vi.fn() }));
+// Scraped providers cache parsed results through fetchParsed; route it through the
+// fetchText mock so each test controls the page body and the provider's parse still runs.
+vi.mock('$lib/server/http', () => {
+	const fetchText = vi.fn();
+	const fetchParsed = vi.fn(async (url: string, opts: { parse: (body: string) => unknown }) =>
+		opts.parse(await fetchText(url, opts))
+	);
+	return { fetchText, fetchJson: vi.fn(), fetchParsed };
+});
 vi.mock('./score-weights', () => ({
 	getScoreWeights: vi.fn(async () => ({
 		providerWeights: { theposterdb: 0.8 },
