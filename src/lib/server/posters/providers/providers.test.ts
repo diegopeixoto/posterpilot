@@ -315,6 +315,20 @@ describe('parseThePosterDbAssets', () => {
 			</div>`;
 	}
 
+	it('keeps attribution when the image sits one folder deeper on the CDN (#134)', () => {
+		const html = realCard(
+			'235860',
+			'season_c/KzT5Xuq3RYaNWhZEMhgnmwMFHgYnkGbuDhpHraHa',
+			'RedHeadJedi',
+			'1826'
+		);
+		const sets = parseThePosterDbAssets(html);
+		expect(sets.map((s) => [s.setId, s.author])).toEqual([['theposterdb-1826', 'RedHeadJedi']]);
+		expect(sets[0].candidates[0].url).toBe(
+			'https://images.theposterdb.com/prod/public/images/posters/optimized/movies/3624/season_c/KzT5Xuq3RYaNWhZEMhgnmwMFHgYnkGbuDhpHraHa.webp'
+		);
+	});
+
 	it('groups real cards by contributor set and takes only the webp variant', () => {
 		const html =
 			realCard('883', 'lbzoHxi7bDQ3b6Ly3XK9wolkosbPhx2CPHQEj6Fg', 'cinemoire', '254') +
