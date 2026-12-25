@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.14.1](https://github.com/diegopeixoto/posterpilot/compare/v0.14.0...v0.14.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **jobs:** show why a job failed and flag rejected credentials ([#137](https://github.com/diegopeixoto/posterpilot/issues/137)) ([de2e47a](https://github.com/diegopeixoto/posterpilot/commit/de2e47a5bd453b9bfc1b45bf0dd44ad71999ea56))
+* **mediux:** read artwork from the Mediux Public API after the mediux.io move ([#139](https://github.com/diegopeixoto/posterpilot/issues/139)) ([72237fc](https://github.com/diegopeixoto/posterpilot/commit/72237fc53ba362e799a56f3edbabdd014ab1ea73)), closes [#136](https://github.com/diegopeixoto/posterpilot/issues/136)
+* **providers:** record a failed scrape instead of an empty one ([#127](https://github.com/diegopeixoto/posterpilot/issues/127)) ([9f1fbce](https://github.com/diegopeixoto/posterpilot/commit/9f1fbcee04d2902a6eedc6bee8eb4e40ea68b3c3))
+* stop memory growth and server freezes during library syncs ([#138](https://github.com/diegopeixoto/posterpilot/issues/138)) ([35f6ae1](https://github.com/diegopeixoto/posterpilot/commit/35f6ae1fdb40d9df56734dbbc8661d1670f97ade))
+* **theposterdb:** keep set attribution for posters stored one folder deeper on the CDN ([#140](https://github.com/diegopeixoto/posterpilot/issues/140)) ([5a41246](https://github.com/diegopeixoto/posterpilot/commit/5a41246ed16d8217c9e1363923fb943850fec9c7)), closes [#134](https://github.com/diegopeixoto/posterpilot/issues/134)
+
+
+### Under the hood
+
+* write 0.14.0 release notes ([#129](https://github.com/diegopeixoto/posterpilot/issues/129)) ([177a2fe](https://github.com/diegopeixoto/posterpilot/commit/177a2febbea19efd72604afe9ea6c780eecbffac))
+
 ## [0.14.0](https://github.com/diegopeixoto/posterpilot/compare/v0.13.1...v0.14.0) (2026-11-02)
 
 Pick a poster language title by title, keep Jellyfin and Emby from overwriting the artwork you applied, and a tidier library on phones.
