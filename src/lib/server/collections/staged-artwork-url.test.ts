@@ -9,6 +9,9 @@ describe('staged collection artwork URL safety', () => {
 		expect(safeStagedArtworkUrl('https://api.mediux.pro/assets/poster.jpg')).toBe(
 			'https://api.mediux.pro/assets/poster.jpg'
 		);
+		expect(safeStagedArtworkUrl('https://img.mediux.io/assets/original/poster.jpg')).toBe(
+			'https://img.mediux.io/assets/original/poster.jpg'
+		);
 	});
 
 	it('rejects internal, lookalike, credential-bearing, and non-http URLs', () => {

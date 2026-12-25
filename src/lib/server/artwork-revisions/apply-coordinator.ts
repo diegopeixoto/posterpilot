@@ -125,7 +125,8 @@ export function trustedProviderArtworkUrl(url: string | URL, provider: string | 
 	const host = parsed.hostname.toLowerCase();
 	switch (provider) {
 		case 'mediux':
-			return host === 'api.mediux.pro';
+			// img.mediux.io since the mediux.io move; api.mediux.pro for candidates recorded before.
+			return host === 'img.mediux.io' || host === 'api.mediux.pro';
 		case 'tmdb':
 			return host === 'image.tmdb.org';
 		case 'theposterdb':

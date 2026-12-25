@@ -1,4 +1,10 @@
-const ALLOWED_ARTWORK_DOMAINS = ['tmdb.org', 'mediux.pro', 'fanart.tv', 'theposterdb.com'];
+const ALLOWED_ARTWORK_DOMAINS = [
+	'tmdb.org',
+	'mediux.io',
+	'mediux.pro',
+	'fanart.tv',
+	'theposterdb.com'
+];
 const CREDENTIAL_QUERY_KEYS = new Set([
 	'x-plex-token',
 	'api_key',

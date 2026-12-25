@@ -27,7 +27,7 @@ to your media server or via Kometa/PMM — in a single Docker container.
 
 **Artwork providers**
 
-[![MediUX](https://img.shields.io/badge/MediUX-7C3AED?style=for-the-badge)](https://mediux.pro)
+[![MediUX](https://img.shields.io/badge/MediUX-7C3AED?style=for-the-badge)](https://mediux.io)
 [![Fanart.tv](https://img.shields.io/badge/Fanart.tv-FF8C00?style=for-the-badge)](https://fanart.tv)
 [![TMDB](https://img.shields.io/badge/TMDB-01B4E4?style=for-the-badge&logo=themoviedatabase&logoColor=white)](https://www.themoviedb.org)
 [![ThePosterDB](https://img.shields.io/badge/ThePosterDB-0EA5E9?style=for-the-badge)](https://theposterdb.com)

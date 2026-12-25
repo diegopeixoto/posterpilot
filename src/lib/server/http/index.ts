@@ -5,6 +5,9 @@ import { httpCache } from '$lib/server/db/schema';
 import { parseRetryAfter } from './retry-after';
 import { httpCacheKey, safeHttpTarget } from './cache-key';
 import { readThroughParsed } from './parsed-cache';
+import { HttpStatusError } from './http-status-error';
+
+export { HttpStatusError };
 
 /** A retryable HTTP failure (429/5xx) carrying an optional server-requested delay. */
 class RetryableHttpError extends Error {
@@ -87,7 +90,9 @@ function fetchFresh(
 						);
 					}
 					// 4xx (other than 429) is a permanent failure — do not retry.
-					throw new AbortError(`HTTP ${res.status} for ${safeHttpTarget(url)}`);
+					throw new AbortError(
+						new HttpStatusError(`HTTP ${res.status} for ${safeHttpTarget(url)}`, res.status)
+					);
 				}
 				return await res.text();
 			} catch (error) {
