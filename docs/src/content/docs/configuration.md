@@ -377,6 +377,8 @@ and locks the control in the UI.
   matching artwork for the other slots. Accepting or
   staging that suggestion remains an explicit action; page load does not silently
   persist it. Turn it off to hide automatic suggestions.
+- **Backdrops with the title first** (`PREFER_TITLED_BACKDROPS`, default off). Set with the
+  switch next to a title's suggested backdrops rather than in Settings.
 - **Lock artwork applied on Jellyfin/Emby** (`JELLYFIN_ITEM_LOCK`, default off).
   Plex always locks the one field PosterPilot applied so its agents cannot replace
   it. Jellyfin and Emby have no per-image lock, only the item-wide `LockData`,
@@ -543,6 +545,7 @@ and are locked in the UI.
 | `APPLY_CONCURRENCY`       | Apply concurrency         | `4`                                   | How many items a bulk apply processes concurrently.                                           |
 | `DISCOVER_NEW_TITLES`     | Search for new titles     | on                                    | Search covers for titles a sync adds. Nothing is picked or applied.                           |
 | `SUGGEST_PRESELECT`       | Suggested artwork         | on                                    | Offer suggested posters and matching artwork; accepting/staging remains explicit.             |
+| `PREFER_TITLED_BACKDROPS` | Switch on a title's page  | off                                   | Offer backdrops that have the title on them first.                                            |
 | `JELLYFIN_ITEM_LOCK`      | Lock artwork on Jellyfin/Emby | off                               | Set the item's `LockData` after applying artwork. Also stops that item's metadata refreshes until undo. |
 | `INCREMENTAL_SYNC`        | Incremental sync          | on                                    | Skip unchanged items on repeat syncs (a full rescan stays available).                         |
 | `LIBRARY_DEFAULT_SORT`    | Library default sort      | `title`                               | Sort the library wall opens with: `title`, `year`, `rating`, `runtime`, `recent`, or `added`. |

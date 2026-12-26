@@ -17,6 +17,8 @@ import { isRetiredArtworkUrl } from './retired-links';
 
 export interface ShortlistCandidate extends StyleCandidate {
 	url: string;
+	language?: string | null;
+	languageProvenance?: 'tagged' | 'untagged' | 'unknown';
 }
 
 export type ShortlistReason =
@@ -33,6 +35,8 @@ export type ShortlistReason =
 	| { kind: 'poster_match' }
 	/** Backdrops: its set has a poster too. */
 	| { kind: 'poster_set' }
+	/** Backdrops: tagged as having text on it, which is nearly always the title. */
+	| { kind: 'titled'; provider: string }
 	| { kind: 'popular'; provider: string };
 
 export interface ShortlistEntry<T> {
@@ -60,6 +64,9 @@ const POPULARITY_PROVIDER = 'theposterdb';
 
 /** Providers without creators, whose backdrops are stored most popular first. */
 const POPULAR_BACKGROUND_PROVIDERS = ['fanarttv', 'tmdb'];
+
+/** With titled backdrops preferred, still leaves room for one that matches the poster. */
+const MAX_TITLED = 4;
 
 const isRootPoster = (candidate: StyleCandidate) =>
 	candidate.kind === 'poster' && candidate.season === null && candidate.episode === null;
@@ -171,13 +178,36 @@ export function shortlistPosters<T extends ShortlistCandidate>(
 }
 
 /**
+ * True when the provider says this artwork has text in that language on it. Sources that
+ * never say so (MediUX mostly) count as not titled, although some of theirs are.
+ */
+export function hasTitleOn(
+	candidate: Pick<ShortlistCandidate, 'language' | 'languageProvenance'>,
+	language: string
+): boolean {
+	return candidate.languageProvenance === 'tagged' && candidate.language === language;
+}
+
+/** The same artwork with titled pieces moved to the front, otherwise in the order given. */
+export function titledFirst<T extends Pick<ShortlistCandidate, 'language' | 'languageProvenance'>>(
+	candidates: readonly T[],
+	language: string
+): T[] {
+	return candidates.toSorted(
+		(a, b) => Number(hasTitleOn(b, language)) - Number(hasTitleOn(a, language))
+	);
+}
+
+/**
  * The same for backdrops. They seldom come with a creator, so after the poster's own style
  * and known creators this leans on what each provider's visitors like most.
  */
 export function shortlistBackgrounds<T extends ShortlistCandidate>(
 	candidates: readonly T[],
 	posterStyle: ArtworkStyle | null,
-	taste: TasteInputs = {}
+	taste: TasteInputs = {},
+	/** Lead with backdrops that have the title on them in this language. */
+	titleLanguage: string | null = null
 ): ShortlistEntry<T>[] {
 	const usable = candidates.filter((candidate) => !isRetiredArtworkUrl(candidate.url));
 	const backgrounds = usable
@@ -191,6 +221,17 @@ export function shortlistBackgrounds<T extends ShortlistCandidate>(
 			entries.set(candidate.id, { candidate, reason });
 		}
 	};
+
+	if (titleLanguage) {
+		const titled = POPULAR_BACKGROUND_PROVIDERS.flatMap((provider) =>
+			backgrounds.filter(
+				(candidate) => candidate.provider === provider && hasTitleOn(candidate, titleLanguage)
+			)
+		);
+		for (const candidate of titled.slice(0, MAX_TITLED)) {
+			add(candidate, { kind: 'titled', provider: candidate.provider });
+		}
+	}
 
 	if (posterStyle) {
 		const matching = backgrounds

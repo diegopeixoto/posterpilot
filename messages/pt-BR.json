@@ -1823,5 +1823,6 @@
 	"staged_remove_label": "Remover as escolhas pendentes de {title}",
 	"shortlist_pick_background": "Escolher o fundo de {author}. {reason}",
 	"shortlist_reason_poster_match": "Combina com o pôster",
-	"shortlist_reason_poster_set": "De um conjunto com pôster combinando"
+	"shortlist_reason_poster_set": "De um conjunto com pôster combinando",
+	"shortlist_reason_titled": "Tem o título, do {provider}"
 }

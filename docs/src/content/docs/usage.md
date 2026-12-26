@@ -278,7 +278,10 @@ shows), genres, and overview, plus the top-billed cast.
   the same creator**. A slot they have nothing for gets no suggestion.
 - **Backdrops worth a look** does the same for backdrops: ones by your poster's creator first,
   then creators you use, sets that also have a poster, and the most liked on Fanart.tv and
-  TMDB. **See all** opens the Backdrops tab.
+  TMDB. **See all** opens the Backdrops tab. Tick **With the title on them first** to put
+  backdrops showing the title at the front, here and in that tab. The choice is remembered
+  for every title. It relies on language tags, which come almost entirely from TMDB, and does
+  not affect bulk apply.
 - A **bulk apply** has to choose something for every slot, so it uses the first of those
   posters and falls back to the highest-scored candidate.
 - Star a creator next to their set, or in **Settings → Metadata & providers**, to make them a

@@ -5,9 +5,16 @@ import {
 	type FranchiseCandidate,
 	type FranchiseStyle
 } from './matching-style';
-import { chooseStyle, shortlistBackgrounds, shortlistPosters, suggestedStyle } from './shortlist';
+import {
+	chooseStyle,
+	shortlistBackgrounds,
+	shortlistPosters,
+	suggestedStyle,
+	titledFirst,
+	type ShortlistCandidate
+} from './shortlist';
 
-type Art = FranchiseCandidate & { url: string };
+type Art = FranchiseCandidate & ShortlistCandidate;
 let nextId = 1;
 function art(author: string | null, setId: string, overrides: Partial<Art> = {}): Art {
 	return {
@@ -192,5 +199,37 @@ describe('shortlistBackgrounds', () => {
 		expect(entries.map(({ candidate }) => candidate.id)).toEqual(
 			liked.slice(0, 5).map(({ id }) => id)
 		);
+	});
+
+	it('leads with titled backdrops when asked, and keeps room for the poster match', () => {
+		const poster = art('Ana', 'a');
+		const matching = backdrop('mediux', 'Ana', 'a');
+		const plain = backdrop('fanarttv');
+		const tagged = (language: string) =>
+			art(null, 'tmdb', {
+				provider: 'tmdb',
+				kind: 'background',
+				language,
+				languageProvenance: 'tagged'
+			});
+		const french = tagged('fr');
+		const titled = Array.from({ length: 6 }, () => tagged('en'));
+		const all = [poster, matching, plain, french, ...titled];
+		const ids = (language: string | null) =>
+			shortlistBackgrounds(all, styleOf(poster), {}, language).map(({ candidate, reason }) => [
+				candidate.id,
+				reason.kind
+			]);
+		expect(ids('en')).toEqual([
+			...titled.slice(0, 4).map(({ id }) => [id, 'titled']),
+			[matching.id, 'poster_match']
+		]);
+		expect(ids(null)[0]).toEqual([matching.id, 'poster_match']);
+		expect(titledFirst([plain, french, titled[0], titled[1]], 'en')).toEqual([
+			titled[0],
+			titled[1],
+			plain,
+			french
+		]);
 	});
 });

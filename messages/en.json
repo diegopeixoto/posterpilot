@@ -1823,5 +1823,6 @@
 	"staged_remove_label": "Remove the waiting picks for {title}",
 	"shortlist_pick_background": "Pick the backdrop by {author}. {reason}",
 	"shortlist_reason_poster_match": "Goes with the poster",
-	"shortlist_reason_poster_set": "From a set with a matching poster"
+	"shortlist_reason_poster_set": "From a set with a matching poster",
+	"shortlist_reason_titled": "Has the title on it, from {provider}"
 }

@@ -1823,5 +1823,6 @@
 	"staged_remove_label": "{title} の適用待ちの選択を取り消す",
 	"shortlist_pick_background": "{author} の背景を選ぶ。{reason}",
 	"shortlist_reason_poster_match": "ポスターに合う背景",
-	"shortlist_reason_poster_set": "合うポスターがあるセットの背景"
+	"shortlist_reason_poster_set": "合うポスターがあるセットの背景",
+	"shortlist_reason_titled": "タイトル入り ({provider})"
 }

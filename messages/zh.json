@@ -1823,5 +1823,6 @@
 	"staged_remove_label": "移除 {title} 的待应用选择",
 	"shortlist_pick_background": "选择 {author} 的背景图。{reason}",
 	"shortlist_reason_poster_match": "与海报相配",
-	"shortlist_reason_poster_set": "来自含有相配海报的套装"
+	"shortlist_reason_poster_set": "来自含有相配海报的套装",
+	"shortlist_reason_titled": "带有标题，来自 {provider}"
 }
