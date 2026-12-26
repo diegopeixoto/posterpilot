@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { bypassesAuthStateLookup, classifyPath, safeRedirectTarget } from './guard';
+import {
+	bypassesAuthStateLookup,
+	classifyPath,
+	safeRedirectTarget,
+	unauthenticatedOutcome
+} from './guard';
 
 describe('auth/guard · classifyPath', () => {
 	it('treats the health probe, login, logout, and assets as public', () => {
@@ -17,6 +22,11 @@ describe('auth/guard · classifyPath', () => {
 		expect(classifyPath('/api/settings')).toBe('api');
 		expect(classifyPath('/api/jobs/5/stream')).toBe('api');
 		expect(classifyPath('/api/auth/credentials')).toBe('api');
+	});
+
+	it('does not open an API address because it ends like a file', () => {
+		expect(classifyPath('/api/servers/x.js')).toBe('api');
+		expect(classifyPath('/api/backups/x.png')).toBe('api');
 	});
 
 	it('treats other pages as page (→ redirect)', () => {
@@ -53,5 +63,23 @@ describe('auth/guard · safeRedirectTarget', () => {
 		expect(safeRedirectTarget('evil.com')).toBeNull();
 		expect(safeRedirectTarget('')).toBeNull();
 		expect(safeRedirectTarget(null)).toBeNull();
+	});
+});
+
+describe('auth/guard · unauthenticatedOutcome', () => {
+	it('lets the login page through instead of redirecting it to itself', () => {
+		expect(unauthenticatedOutcome('/login', '/login?redirectTo=%2F')).toEqual({ action: 'pass' });
+		expect(unauthenticatedOutcome('/_app/immutable/chunk.js', '/').action).toBe('pass');
+		expect(unauthenticatedOutcome('/api/automation-webhooks/automation-a', '/').action).toBe(
+			'pass'
+		);
+	});
+
+	it('rejects APIs and sends pages to the login form', () => {
+		expect(unauthenticatedOutcome('/api/servers', '/api/servers')).toEqual({ action: 'reject' });
+		expect(unauthenticatedOutcome('/review', '/review?state=staged')).toEqual({
+			action: 'redirect',
+			location: '/login?redirectTo=%2Freview%3Fstate%3Dstaged'
+		});
 	});
 });
