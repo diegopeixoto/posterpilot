@@ -2,23 +2,39 @@
 
 ## [0.16.0](https://github.com/diegopeixoto/posterpilot/compare/v0.15.0...v0.16.0) (2026-12-26)
 
+Logging in with a password works again. Suggestions now follow one creator across a title and its franchise and say why each poster is offered, ThePosterDB brings every page and season posters, and picks can be staged and applied together. Most of this release was written by [@SaxxyToo](https://github.com/SaxxyToo) in their fork and brought over here.
 
 ### Features
 
-* matching suggestions, favourite creators, replaced artwork and Jellyfin hooks ([#149](https://github.com/diegopeixoto/posterpilot/issues/149)) ([3cbb3a1](https://github.com/diegopeixoto/posterpilot/commit/3cbb3a15144cb47c2335e1327f9e836d66bf1305))
-* poster and backdrop shortlists with reasons, and a Staged page ([#150](https://github.com/diegopeixoto/posterpilot/issues/150)) ([14fac6e](https://github.com/diegopeixoto/posterpilot/commit/14fac6e879aa72760546ad0735ef88469b2a6b9b))
-* **theposterdb:** read every results page, season posters and the full-size file ([#147](https://github.com/diegopeixoto/posterpilot/issues/147)) ([56ca3a7](https://github.com/diegopeixoto/posterpilot/commit/56ca3a76c139f547c91473bba7eb72194ac92153))
-
+* **Suggestions that match.** Automatic selection and Review now follow one creator's set: what is already picked for the title, then the style its franchise shares, then the set that covers most of it. A title's page opens with **Posters worth a look** and **Backdrops worth a look**, short lists where each image carries the reason it is there: it matches the franchise, it is by a favourite creator, by a creator you applied before, or the most liked. Backdrops follow the picked poster's creator, and a switch puts the ones with the title on them first (`PREFER_TITLED_BACKDROPS`). ([#149](https://github.com/diegopeixoto/posterpilot/pull/149), [#150](https://github.com/diegopeixoto/posterpilot/pull/150))
+* **Favourite creators.** Star a creator in Settings, or with the star beside their name on any set, and suggestions prefer their work unless that would break up a matching franchise. ([#149](https://github.com/diegopeixoto/posterpilot/pull/149), [#150](https://github.com/diegopeixoto/posterpilot/pull/150))
+* **Matching posters, across a franchise.** A new page under Collections lists franchises and shows where one creator's posters would match better than what is applied, and applies the matching set in one go. A failed apply can be retried from the same card. ([#149](https://github.com/diegopeixoto/posterpilot/pull/149))
+* **Stage now, apply later.** A **Stage** button on a title's page keeps its picks for later, and the new **Staged** page lists every title with picks waiting and applies the ticked ones together. The navigation shows how many are waiting. ([#150](https://github.com/diegopeixoto/posterpilot/pull/150))
+* **Replaced artwork, in one place.** The dashboard says when your media server shows something other than what PosterPilot applied, and a new page re-applies the affected titles together or keeps what is showing. ([#149](https://github.com/diegopeixoto/posterpilot/pull/149))
+* **ThePosterDB: every page, season posters and the full-size file.** Only the first 24 posters of a title were read, with no season posters. A title's page now reads up to eight pages, and for shows the season posters too, Specials included. A library-wide search still reads one page per title, and requests to the site stay a second apart. With a ThePosterDB account configured, applying a poster downloads the full-size file instead of the 500×750 preview; if that download fails the preview is used and the job says so. ([#147](https://github.com/diegopeixoto/posterpilot/pull/147), [#149](https://github.com/diegopeixoto/posterpilot/pull/149))
+* **Covers ready for new titles.** When a sync adds a title, PosterPilot searches for its covers so they are waiting in Review. Nothing is picked or applied, and the first sync of a library is left alone (`DISCOVER_NEW_TITLES`, on by default). On Jellyfin, the Webhook plugin can ask for that sync the moment something is added; the address is in Settings. ([#149](https://github.com/diegopeixoto/posterpilot/pull/149))
+* **Jellyfin's own image picker can list PosterPilot's artwork.** With the separate [PosterPilot plugin for Jellyfin](https://github.com/SaxxyToo/jellyfin-plugin-posterpilot), maintained by SaxxyToo, **Edit images** in Jellyfin offers the MediUX and ThePosterDB artwork PosterPilot found. Settings has the address and token the plugin asks for, shown only for a Jellyfin server. ([#149](https://github.com/diegopeixoto/posterpilot/pull/149))
 
 ### Bug Fixes
 
-* **auth:** let the login page load when password protection is on ([#146](https://github.com/diegopeixoto/posterpilot/issues/146)) ([32cd8ac](https://github.com/diegopeixoto/posterpilot/commit/32cd8acfd7a2997b04e7d83887df13f604c3b60d))
-* **jellyfin:** stop false replaced-artwork reports and warn when a library does not keep artwork ([#148](https://github.com/diegopeixoto/posterpilot/issues/148)) ([76d50f5](https://github.com/diegopeixoto/posterpilot/commit/76d50f5e966368d881457e21a48517f73b6a0c5e))
-
+* **The login page loads again with password protection on.** Since 0.13.0, turning on a password sent every visitor without a session to `/login`, which itself redirected to `/login` until the browser gave up, so nobody could sign in. Automation webhooks were caught by the same redirect. The login page, its assets and the token-protected webhooks are reachable again, and an API address ending in a file extension is always treated as an API call. ([#146](https://github.com/diegopeixoto/posterpilot/pull/146))
+* **Jellyfin no longer reports your own uploads as replaced.** Jellyfin can re-encode an image it receives, so the file it serves never matched the one PosterPilot sent, and coverage said someone else had changed the artwork. Such uploads are now compared with what the server returned right after the upload. ([#148](https://github.com/diegopeixoto/posterpilot/pull/148))
+* **A warning when a Jellyfin library does not keep artwork with the media.** With "Save artwork into media folders" off, an older image file next to the media can win on the next refresh and undo an apply. The dashboard now names the libraries where that can happen. ([#148](https://github.com/diegopeixoto/posterpilot/pull/148))
 
 ### Under the hood
 
-* write 0.15.0 release notes ([#144](https://github.com/diegopeixoto/posterpilot/issues/144)) ([ec273c2](https://github.com/diegopeixoto/posterpilot/commit/ec273c2dc71ff44a5c66a0b5ce4a6bc556b00d9e))
+* The 0.15.0 release notes were written into `CHANGELOG.md`. ([#144](https://github.com/diegopeixoto/posterpilot/pull/144))
+
+### Upgrading
+
+* No database migration. Rolling back to 0.15.0 is safe.
+* If password protection locked you out on 0.13.0 to 0.15.0, upgrading is enough; no setting needs to change.
+* `DISCOVER_NEW_TITLES` is on by default, so a sync that adds titles also searches for their covers. Set it to `false` to keep syncs as they were.
+* The Jellyfin features in this release were not tried against a live Jellyfin server before release. Reports are welcome.
+
+### Contributors
+
+* [@SaxxyToo](https://github.com/SaxxyToo) wrote nearly everything in this release in their fork: the matching suggestions, favourite creators, the shortlists, the Staged, Matching and Replaced pages, the ThePosterDB work, the Jellyfin corrections, the webhook and the picker plugin. Their fork is also where the login loop was found. [#146](https://github.com/diegopeixoto/posterpilot/pull/146) to [#150](https://github.com/diegopeixoto/posterpilot/pull/150) carry that work with their authorship.
 
 ## [0.15.0](https://github.com/diegopeixoto/posterpilot/compare/v0.14.1...v0.15.0) (2026-12-25)
 
