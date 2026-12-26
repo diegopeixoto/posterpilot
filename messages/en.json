@@ -1768,5 +1768,22 @@
 	"replaced_retired": "The link to this pick no longer works. Find covers again on the title's page and choose a new one.",
 	"replaced_failed": "That didn't work. Try again.",
 	"replaced_nothing": "None of these could be applied. Open a title to see why.",
-	"replaced_ignored": "You marked this title as ignored, so nothing is applied to it. Stop ignoring it on its page first."
+	"replaced_ignored": "You marked this title as ignored, so nothing is applied to it. Stop ignoring it on its page first.",
+	"matching_title": "Matching posters",
+	"matching_intro": "Franchises and shows where one creator's posters would match better than what you have now. Posters you didn't pick here count as not matching.",
+	"matching_complete": "Already matching: {count}",
+	"matching_franchises": "Franchises ({count})",
+	"matching_shows": "Shows ({count})",
+	"matching_empty": "Nothing to improve here. Search for covers to find more matching sets.",
+	"matching_now": "Matching now: {matching} of {total}",
+	"matching_creator": "Creator for {name}",
+	"matching_use": "Use these posters",
+	"matching_use_label": "Use {creator}'s posters for {name}",
+	"matching_missing": "No poster by this creator",
+	"matching_show_cover": "Show",
+	"matching_season": "Season {season}",
+	"matching_failed": "That didn't work. Reload the page and try again.",
+	"matching_scope": "Applying writes every pick saved for these titles, including backgrounds.",
+	"matching_waiting": "No better match found yet: {count}",
+	"matching_set": "Set {id}"
 }

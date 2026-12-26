@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import { applyStoredPicks, postJson } from '$lib/apply-stored';
 	import { SvelteSet } from 'svelte/reactivity';
 	import JobProgress from '$lib/components/JobProgress.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -38,16 +39,6 @@
 		else unticked.clear();
 	}
 
-	async function post(url: string, body: unknown) {
-		const response = await fetch(url, {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify(body)
-		});
-		if (!response.ok) throw new Error(String(response.status));
-		return response.json();
-	}
-
 	async function run(action: () => Promise<void>): Promise<void> {
 		if (busy) return;
 		busy = true;
@@ -64,21 +55,13 @@
 	const reapply = () =>
 		run(async () => {
 			const itemIds = [...new Set(chosen.map((entry) => entry.mediaItemId))];
-			const plan = await post('/api/apply/preview', {
-				itemIds,
-				method: 'server',
-				selection: 'stored'
-			});
-			if (!plan.planId) {
-				error = m.replaced_nothing();
-				return;
-			}
-			jobId = (await post('/api/apply', { planId: plan.planId, digest: plan.digest })).jobId;
+			jobId = await applyStoredPicks(itemIds);
+			if (!jobId) error = m.replaced_nothing();
 		});
 
 	const keepCurrent = (revisionId: string) =>
 		run(async () => {
-			await post('/api/replaced-artwork/dismiss', { revisionId });
+			await postJson('/api/replaced-artwork/dismiss', { revisionId });
 			await invalidateAll();
 		});
 </script>

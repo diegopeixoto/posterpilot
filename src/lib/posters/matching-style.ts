@@ -152,8 +152,9 @@ function titleStyle(candidates: readonly StyleCandidate[]): ArtworkStyle | null 
 /**
  * Styles that span a franchise, best first: those already picked for one of its titles,
  * then favourite creators covering at least half of it, then those covering the most
- * titles. A favourite with only a film or two must not break up a matching series. Every title in the franchise gets the same order,
- * so picking each one separately still ends up with matching posters.
+ * titles. A favourite with only a film or two must not break up a matching series. Every
+ * title in the franchise gets the same order, so picking each one separately still ends up
+ * with matching posters.
  */
 export function rankFranchiseStyles(
 	candidates: readonly FranchiseCandidate[],

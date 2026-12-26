@@ -9,14 +9,12 @@ import {
 	posterCandidates,
 	settings
 } from '$lib/server/db/schema';
+import { isRetiredArtworkUrl } from '$lib/posters/retired-links';
 import { findEquivalentStagedArtworkCandidate } from '$lib/posters/selection-match';
 
 type Database = LibSQLDatabase<typeof schema>;
 
 const DISMISSED_KEY = 'dismissedReplacements';
-/** MediUX's old image host. It is shut down, so these picks can never be applied again. */
-const RETIRED_HOST = 'api.mediux.pro';
-
 export interface ReplacedArtwork {
 	revisionId: string;
 	mediaItemId: number;
@@ -31,14 +29,6 @@ export interface ReplacedArtwork {
 	pickUrl: string | null;
 	/** What stands in the way of applying the pick again, if anything. */
 	problem: 'ignored' | 'no_pick' | 'retired_link' | null;
-}
-
-function isRetired(url: string): boolean {
-	try {
-		return new URL(url).hostname === RETIRED_HOST;
-	} catch {
-		return false;
-	}
 }
 
 async function dismissedRevisions(database: Database): Promise<string[]> {
@@ -145,7 +135,11 @@ export async function listReplacedArtwork(
 							candidateId: slot.posterCandidateId,
 							provider: slot.posterProvider
 						};
-		const linkProblem = !pick.url ? 'no_pick' : isRetired(pick.url) ? 'retired_link' : null;
+		const linkProblem = !pick.url
+			? 'no_pick'
+			: isRetiredArtworkUrl(pick.url)
+				? 'retired_link'
+				: null;
 		// Applying skips ignored titles, so offering them would silently do nothing.
 		const problem = linkProblem ?? (slot.ignored ? 'ignored' : null);
 		const candidate = findEquivalentStagedArtworkCandidate(

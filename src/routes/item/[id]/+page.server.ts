@@ -74,6 +74,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		(requestedReturn.startsWith('/library') ||
 			requestedReturn.startsWith('/review') ||
 			requestedReturn.startsWith('/replaced') ||
+			requestedReturn.startsWith('/matching') ||
 			requestedReturn.startsWith('/fun'))
 			? requestedReturn
 			: '/library';

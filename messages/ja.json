@@ -1768,5 +1768,22 @@
 	"replaced_retired": "この画像のリンクは無効になりました。タイトルのページでもう一度検索し、新しい画像を選んでください。",
 	"replaced_failed": "うまくいきませんでした。もう一度お試しください。",
 	"replaced_nothing": "適用できるものがありませんでした。タイトルを開いて理由を確認してください。",
-	"replaced_ignored": "このタイトルは無視に設定されているため、何も適用されません。先にタイトルのページで無視を解除してください。"
+	"replaced_ignored": "このタイトルは無視に設定されているため、何も適用されません。先にタイトルのページで無視を解除してください。",
+	"matching_title": "ポスターの統一",
+	"matching_intro": "1人の作者のポスターにすると、今より統一感が出るシリーズと番組です。ここで選んでいないポスターは、統一されていないものとして数えます。",
+	"matching_complete": "統一済み: {count}",
+	"matching_franchises": "シリーズ ({count})",
+	"matching_shows": "番組 ({count})",
+	"matching_empty": "改善できるものはありません。カバーを検索すると、統一できるセットが増えることがあります。",
+	"matching_now": "現在の統一: {total} 件中 {matching} 件",
+	"matching_creator": "{name} の作者",
+	"matching_use": "このポスターを使う",
+	"matching_use_label": "{name} に {creator} のポスターを使う",
+	"matching_missing": "この作者のポスターなし",
+	"matching_show_cover": "番組",
+	"matching_season": "シーズン {season}",
+	"matching_failed": "うまくいきませんでした。ページを再読み込みして、もう一度お試しください。",
+	"matching_scope": "適用すると、背景を含め、これらのタイトルに保存されたすべての選択が書き込まれます。",
+	"matching_waiting": "より良い組み合わせが未発見: {count}",
+	"matching_set": "セット {id}"
 }

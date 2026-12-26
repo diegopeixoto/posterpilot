@@ -1768,5 +1768,22 @@
 	"replaced_retired": "El enlace de esta elección ya no funciona. Busca portadas de nuevo en la página del título y elige otra.",
 	"replaced_failed": "No ha funcionado. Inténtalo de nuevo.",
 	"replaced_nothing": "No se pudo aplicar ninguna. Abre un título para ver el motivo.",
-	"replaced_ignored": "Marcaste este título como ignorado, así que no se le aplica nada. Deja de ignorarlo en su página primero."
+	"replaced_ignored": "Marcaste este título como ignorado, así que no se le aplica nada. Deja de ignorarlo en su página primero.",
+	"matching_title": "Pósteres a juego",
+	"matching_intro": "Sagas y series en las que los pósteres de un mismo creador combinarían mejor que los actuales. Los pósteres que no elegiste aquí cuentan como no combinados.",
+	"matching_complete": "Ya combinan: {count}",
+	"matching_franchises": "Sagas ({count})",
+	"matching_shows": "Series ({count})",
+	"matching_empty": "No hay nada que mejorar aquí. Busca carátulas para encontrar más sets a juego.",
+	"matching_now": "Combinan ahora: {matching} de {total}",
+	"matching_creator": "Creador para {name}",
+	"matching_use": "Usar estos pósteres",
+	"matching_use_label": "Usar los pósteres de {creator} para {name}",
+	"matching_missing": "Sin póster de este creador",
+	"matching_show_cover": "Serie",
+	"matching_season": "Temporada {season}",
+	"matching_failed": "No ha funcionado. Recarga la página e inténtalo de nuevo.",
+	"matching_scope": "Al aplicar se escriben todas las selecciones guardadas de estos títulos, incluidos los fondos.",
+	"matching_waiting": "Aún sin una combinación mejor: {count}",
+	"matching_set": "Set {id}"
 }

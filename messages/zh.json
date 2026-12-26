@@ -1768,5 +1768,22 @@
 	"replaced_retired": "此图片的链接已失效。请在作品页面重新查找封面并选择新的图片。",
 	"replaced_failed": "操作失败，请重试。",
 	"replaced_nothing": "没有可以应用的图片。请打开作品查看原因。",
-	"replaced_ignored": "你已将此作品标记为忽略，因此不会应用任何图片。请先在作品页面取消忽略。"
+	"replaced_ignored": "你已将此作品标记为忽略，因此不会应用任何图片。请先在作品页面取消忽略。",
+	"matching_title": "统一海报",
+	"matching_intro": "以下系列和剧集改用同一位创作者的海报后，会比现在更统一。不是在此处选择的海报视为不统一。",
+	"matching_complete": "已统一：{count}",
+	"matching_franchises": "系列（{count}）",
+	"matching_shows": "剧集（{count}）",
+	"matching_empty": "这里没有可改进的内容。搜索封面可以找到更多成套海报。",
+	"matching_now": "当前统一：{matching} / {total}",
+	"matching_creator": "{name} 的创作者",
+	"matching_use": "使用这些海报",
+	"matching_use_label": "对 {name} 使用 {creator} 的海报",
+	"matching_missing": "该创作者没有对应海报",
+	"matching_show_cover": "剧集",
+	"matching_season": "第 {season} 季",
+	"matching_failed": "操作失败。请刷新页面后重试。",
+	"matching_scope": "应用时会写入这些作品已保存的所有选择，包括背景。",
+	"matching_waiting": "尚未找到更好的搭配：{count}",
+	"matching_set": "套装 {id}"
 }

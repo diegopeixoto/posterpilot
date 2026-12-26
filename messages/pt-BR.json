@@ -1768,5 +1768,22 @@
 	"replaced_retired": "O link desta escolha não funciona mais. Busque capas de novo na página do título e escolha outra.",
 	"replaced_failed": "Não funcionou. Tente novamente.",
 	"replaced_nothing": "Nenhuma pôde ser aplicada. Abra um título para ver o motivo.",
-	"replaced_ignored": "Você marcou este título como ignorado, então nada é aplicado a ele. Primeiro, deixe de ignorá-lo na página dele."
+	"replaced_ignored": "Você marcou este título como ignorado, então nada é aplicado a ele. Primeiro, deixe de ignorá-lo na página dele.",
+	"matching_title": "Pôsteres combinando",
+	"matching_intro": "Franquias e séries em que os pôsteres de um mesmo criador combinariam melhor do que os atuais. Pôsteres que você não escolheu aqui contam como não combinando.",
+	"matching_complete": "Já combinam: {count}",
+	"matching_franchises": "Franquias ({count})",
+	"matching_shows": "Séries ({count})",
+	"matching_empty": "Nada a melhorar aqui. Busque capas para encontrar mais sets que combinem.",
+	"matching_now": "Combinando agora: {matching} de {total}",
+	"matching_creator": "Criador para {name}",
+	"matching_use": "Usar estes pôsteres",
+	"matching_use_label": "Usar os pôsteres de {creator} em {name}",
+	"matching_missing": "Sem pôster deste criador",
+	"matching_show_cover": "Série",
+	"matching_season": "Temporada {season}",
+	"matching_failed": "Não funcionou. Recarregue a página e tente novamente.",
+	"matching_scope": "Ao aplicar, todas as escolhas salvas destes títulos são gravadas, incluindo os fundos.",
+	"matching_waiting": "Ainda sem combinação melhor: {count}",
+	"matching_set": "Set {id}"
 }

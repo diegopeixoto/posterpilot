@@ -1768,5 +1768,22 @@
 	"replaced_retired": "Le lien de ce choix ne fonctionne plus. Relancez la recherche sur la page du titre et choisissez-en un autre.",
 	"replaced_failed": "Cela n'a pas fonctionné. Réessayez.",
 	"replaced_nothing": "Aucun n'a pu être appliqué. Ouvrez un titre pour savoir pourquoi.",
-	"replaced_ignored": "Vous avez marqué ce titre comme ignoré, rien n'y est donc appliqué. Cessez d'abord de l'ignorer sur sa page."
+	"replaced_ignored": "Vous avez marqué ce titre comme ignoré, rien n'y est donc appliqué. Cessez d'abord de l'ignorer sur sa page.",
+	"matching_title": "Affiches assorties",
+	"matching_intro": "Sagas et séries pour lesquelles les affiches d'un même créateur seraient mieux assorties que les vôtres. Les affiches que vous n'avez pas choisies ici comptent comme non assorties.",
+	"matching_complete": "Déjà assorties : {count}",
+	"matching_franchises": "Sagas ({count})",
+	"matching_shows": "Séries ({count})",
+	"matching_empty": "Rien à améliorer ici. Recherchez des affiches pour trouver d'autres sets assortis.",
+	"matching_now": "Assorties actuellement : {matching} sur {total}",
+	"matching_creator": "Créateur pour {name}",
+	"matching_use": "Utiliser ces affiches",
+	"matching_use_label": "Utiliser les affiches de {creator} pour {name}",
+	"matching_missing": "Aucune affiche de ce créateur",
+	"matching_show_cover": "Série",
+	"matching_season": "Saison {season}",
+	"matching_failed": "Cela n'a pas fonctionné. Rechargez la page et réessayez.",
+	"matching_scope": "L'application écrit tous les choix enregistrés pour ces titres, y compris les arrière-plans.",
+	"matching_waiting": "Pas encore de meilleur assortiment : {count}",
+	"matching_set": "Set {id}"
 }
