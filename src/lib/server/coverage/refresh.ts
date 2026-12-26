@@ -419,11 +419,13 @@ export function createCoverageRefresher(dependencies: CoverageRefreshDependencie
 					outcome: artworkRevisions.outcome,
 					verification: artworkRevisions.verification,
 					proposedFingerprint: artworkRevisions.proposedFingerprint,
+					servedFingerprint: artworkSnapshots.sha256,
 					createdAt: artworkRevisions.createdAt,
 					completedAt: artworkRevisions.completedAt
 				})
 				.from(artworkRevisions)
 				.innerJoin(mediaItems, eq(mediaItems.id, artworkRevisions.mediaItemId))
+				.leftJoin(artworkSnapshots, eq(artworkSnapshots.id, artworkRevisions.afterSnapshotId))
 				.where(
 					and(
 						eq(artworkRevisions.serverInstanceId, scope.serverInstanceId),
@@ -486,6 +488,7 @@ export function createCoverageRefresher(dependencies: CoverageRefreshDependencie
 				outcome: row.outcome,
 				verification: row.verification,
 				proposedFingerprint: row.proposedFingerprint,
+				servedFingerprint: row.servedFingerprint,
 				createdAt: row.createdAt,
 				completedAt: row.completedAt
 			});
