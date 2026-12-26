@@ -1785,5 +1785,6 @@
 	"matching_failed": "That didn't work. Reload the page and try again.",
 	"matching_scope": "Applying writes every pick saved for these titles, including backgrounds.",
 	"matching_waiting": "No better match found yet: {count}",
-	"matching_set": "Set {id}"
+	"matching_set": "Set {id}",
+	"matching_not_applied": "The posters are picked but not applied yet. Try again here, or apply them later from each title's page."
 }

@@ -1785,5 +1785,6 @@
 	"matching_failed": "Cela n'a pas fonctionné. Rechargez la page et réessayez.",
 	"matching_scope": "L'application écrit tous les choix enregistrés pour ces titres, y compris les arrière-plans.",
 	"matching_waiting": "Pas encore de meilleur assortiment : {count}",
-	"matching_set": "Set {id}"
+	"matching_set": "Set {id}",
+	"matching_not_applied": "Les affiches sont choisies mais pas encore appliquées. Réessayez ici ou appliquez-les plus tard depuis la page de chaque titre."
 }

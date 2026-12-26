@@ -1785,5 +1785,6 @@
 	"matching_failed": "No ha funcionado. Recarga la página e inténtalo de nuevo.",
 	"matching_scope": "Al aplicar se escriben todas las selecciones guardadas de estos títulos, incluidos los fondos.",
 	"matching_waiting": "Aún sin una combinación mejor: {count}",
-	"matching_set": "Set {id}"
+	"matching_set": "Set {id}",
+	"matching_not_applied": "Los pósteres están elegidos, pero aún no aplicados. Inténtalo de nuevo aquí o aplícalos más tarde desde la página de cada título."
 }

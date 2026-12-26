@@ -1785,5 +1785,6 @@
 	"matching_failed": "操作失败。请刷新页面后重试。",
 	"matching_scope": "应用时会写入这些作品已保存的所有选择，包括背景。",
 	"matching_waiting": "尚未找到更好的搭配：{count}",
-	"matching_set": "套装 {id}"
+	"matching_set": "套装 {id}",
+	"matching_not_applied": "海报已选好，但尚未应用。请在此重试，或稍后在各作品页面中应用。"
 }

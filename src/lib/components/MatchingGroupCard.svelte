@@ -32,20 +32,25 @@
 	let jobId = $state<number | null>(null);
 	let error = $state<string | null>(null);
 
+	/** Titles picked but not applied yet, so trying again goes straight to applying. */
+	let picked = $state<number[] | null>(null);
+
 	async function use(): Promise<void> {
 		if (busy) return;
 		busy = true;
 		error = null;
 		try {
-			const { itemIds } = await postJson('/api/matching', {
-				kind: group.kind,
-				id: group.id,
-				creator: chosen.key
-			});
-			jobId = await applyStoredPicks(itemIds);
+			picked ??= (
+				(await postJson('/api/matching', {
+					kind: group.kind,
+					id: group.id,
+					creator: chosen.key
+				})) as { itemIds: number[] }
+			).itemIds;
+			jobId = await applyStoredPicks(picked);
 			if (!jobId) error = m.replaced_nothing();
 		} catch {
-			error = m.matching_failed();
+			error = picked ? m.matching_not_applied() : m.matching_failed();
 		} finally {
 			busy = false;
 		}
@@ -76,7 +81,7 @@
 				<select
 					class="input py-1.5 text-sm"
 					aria-label={m.matching_creator({ name: group.name })}
-					disabled={busy || jobId !== null}
+					disabled={busy || picked !== null}
 					value={chosen.key}
 					onchange={(event) => (chosenKey = event.currentTarget.value)}
 				>
