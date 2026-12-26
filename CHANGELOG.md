@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.16.0](https://github.com/diegopeixoto/posterpilot/compare/v0.15.0...v0.16.0) (2026-12-26)
+
+
+### Features
+
+* matching suggestions, favourite creators, replaced artwork and Jellyfin hooks ([#149](https://github.com/diegopeixoto/posterpilot/issues/149)) ([3cbb3a1](https://github.com/diegopeixoto/posterpilot/commit/3cbb3a15144cb47c2335e1327f9e836d66bf1305))
+* poster and backdrop shortlists with reasons, and a Staged page ([#150](https://github.com/diegopeixoto/posterpilot/issues/150)) ([14fac6e](https://github.com/diegopeixoto/posterpilot/commit/14fac6e879aa72760546ad0735ef88469b2a6b9b))
+* **theposterdb:** read every results page, season posters and the full-size file ([#147](https://github.com/diegopeixoto/posterpilot/issues/147)) ([56ca3a7](https://github.com/diegopeixoto/posterpilot/commit/56ca3a76c139f547c91473bba7eb72194ac92153))
+
+
+### Bug Fixes
+
+* **auth:** let the login page load when password protection is on ([#146](https://github.com/diegopeixoto/posterpilot/issues/146)) ([32cd8ac](https://github.com/diegopeixoto/posterpilot/commit/32cd8acfd7a2997b04e7d83887df13f604c3b60d))
+* **jellyfin:** stop false replaced-artwork reports and warn when a library does not keep artwork ([#148](https://github.com/diegopeixoto/posterpilot/issues/148)) ([76d50f5](https://github.com/diegopeixoto/posterpilot/commit/76d50f5e966368d881457e21a48517f73b6a0c5e))
+
+
+### Under the hood
+
+* write 0.15.0 release notes ([#144](https://github.com/diegopeixoto/posterpilot/issues/144)) ([ec273c2](https://github.com/diegopeixoto/posterpilot/commit/ec273c2dc71ff44a5c66a0b5ce4a6bc556b00d9e))
+
 ## [0.15.0](https://github.com/diegopeixoto/posterpilot/compare/v0.14.1...v0.15.0) (2026-12-25)
 
 The Christmas update. Diego and family wish you a Merry Christmas! This release brings a new way to browse artwork on every title, a Christmas theme with light snow that you can borrow until 30 December, and faster, more polite MediUX discovery.
