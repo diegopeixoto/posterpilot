@@ -978,4 +978,41 @@ test.describe
 			client.close();
 		}
 	});
+
+	test('stages picks for later and applies them from the Staged page', async ({
+		page,
+		runtime,
+		scenario
+	}) => {
+		const itemId = scenario.primaryItems.alpha;
+		const client = createClient({ url: `file:${runtime.databaseFile}` });
+		try {
+			// Earlier flows applied these picks; without that record they are waiting again.
+			await client.execute({
+				sql: 'delete from applied_posters where media_item_id = ?',
+				args: [itemId]
+			});
+		} finally {
+			client.close();
+		}
+		await gotoHydrated(page, `/item/${itemId}`);
+		await page.getByRole('button', { name: t('item_stage'), exact: true }).click();
+		await page.getByRole('link', { name: t('item_stage_open') }).click();
+		await expect(page.getByRole('heading', { level: 1, name: t('staged_title') })).toBeVisible();
+		const alpha = page.getByRole('listitem').filter({ hasText: 'Alpha Dawn' });
+		await expect(alpha).toBeVisible();
+		await expectNoHorizontalOverflow(page);
+
+		// Only Alpha: untick everything, then tick it again.
+		await page.getByLabel(t('replaced_select_all')).uncheck();
+		await alpha.getByRole('checkbox').check();
+		await page.getByRole('button', { name: t('staged_apply', { count: 1 }) }).click();
+		await expect(alpha).toHaveCount(0, { timeout: 30_000 });
+
+		await gotoHydrated(page, `/item/${itemId}`);
+		await page.getByRole('button', { name: t('item_stage'), exact: true }).click();
+		await expect(
+			page.getByRole('status').filter({ hasText: t('item_stage_already_applied') })
+		).toBeVisible();
+	});
 });

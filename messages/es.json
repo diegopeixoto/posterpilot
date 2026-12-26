@@ -1813,5 +1813,15 @@
 	"shortlist_reason_background": "Incluye un fondo a juego",
 	"shortlist_reason_seasons": "Incluye {count} pósteres de temporada",
 	"shortlist_reason_seasons_background": "Incluye un fondo y {count} pósteres de temporada",
-	"shortlist_reason_popular": "Popular en {provider}"
+	"shortlist_reason_popular": "Popular en {provider}",
+	"staged_title": "Preparadas",
+	"staged_intro": "Imágenes que has elegido pero aún no has aplicado. Elige todas las que quieras y aplícalas aquí de una vez.",
+	"staged_empty": "No hay nada pendiente. Elige imágenes en la página de un título y aparecerán aquí hasta que las apliques.",
+	"staged_apply": "Aplicar selección ({count})",
+	"staged_scope_hint": "Al aplicar se escriben todas las imágenes guardadas de un título, incluidas las ya aplicadas.",
+	"staged_remove": "Quitar",
+	"staged_remove_label": "Quitar las imágenes pendientes de {title}",
+	"shortlist_pick_background": "Elegir el fondo de {author}. {reason}",
+	"shortlist_reason_poster_match": "Combina con el póster",
+	"shortlist_reason_poster_set": "De un conjunto con póster a juego"
 }

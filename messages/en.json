@@ -1813,5 +1813,15 @@
 	"shortlist_reason_background": "Comes with a matching background",
 	"shortlist_reason_seasons": "Comes with {count} season posters",
 	"shortlist_reason_seasons_background": "Comes with a background and {count} season posters",
-	"shortlist_reason_popular": "Popular on {provider}"
+	"shortlist_reason_popular": "Popular on {provider}",
+	"staged_title": "Staged",
+	"staged_intro": "Artwork you've picked but not applied yet. Pick as much as you like, then apply it all here.",
+	"staged_empty": "Nothing is waiting. Pick artwork on a title's page and it shows up here until you apply it.",
+	"staged_apply": "Apply selected ({count})",
+	"staged_scope_hint": "Applying writes every pick saved for a title, including ones applied before.",
+	"staged_remove": "Remove",
+	"staged_remove_label": "Remove the waiting picks for {title}",
+	"shortlist_pick_background": "Pick the backdrop by {author}. {reason}",
+	"shortlist_reason_poster_match": "Goes with the poster",
+	"shortlist_reason_poster_set": "From a set with a matching poster"
 }

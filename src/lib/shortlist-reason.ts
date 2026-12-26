@@ -18,6 +18,10 @@ export function shortlistReasonText(reason: ShortlistReason): string {
 			return reason.background
 				? m.shortlist_reason_seasons_background({ count: reason.seasons })
 				: m.shortlist_reason_seasons({ count: reason.seasons });
+		case 'poster_match':
+			return m.shortlist_reason_poster_match();
+		case 'poster_set':
+			return m.shortlist_reason_poster_set();
 		case 'popular':
 			return m.shortlist_reason_popular({ provider: providerLabel(reason.provider) });
 	}

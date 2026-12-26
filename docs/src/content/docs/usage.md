@@ -276,6 +276,9 @@ shows), genres, and overview, plus the top-billed cast.
   PosterPilot learns only from posters you picked yourself, not from ones a bulk apply
   chose. Pick one, and suggestions for the background, seasons, and title cards **follow
   the same creator**. A slot they have nothing for gets no suggestion.
+- **Backdrops worth a look** does the same for backdrops: ones by your poster's creator first,
+  then creators you use, sets that also have a poster, and the most liked on Fanart.tv and
+  TMDB. **See all** opens the Backdrops tab.
 - A **bulk apply** has to choose something for every slot, so it uses the first of those
   posters and falls back to the highest-scored candidate.
 - Star a creator next to their set, or in **Settings → Metadata & providers**, to make them a
@@ -405,6 +408,13 @@ and each episode's title card are independent of one another:
 The sticky builder summarizes everything currently staged — the show
 poster/background plus counts of staged seasons and episodes — and a single
 **Apply** writes all of it in one action (see [Apply a cover](#apply-a-cover)).
+
+### Stage now, apply later
+
+Every pick is saved as soon as you make it. **Stage**, next to Apply, confirms that and leaves
+the server alone; during a review it also opens the next title. **Staged** in the menu lists
+every title with picks that have not been applied, with a count, and applies all of them, or
+the ones you tick, at once. **Remove** forgets the waiting picks for a title.
 
 ## Apply a cover
 

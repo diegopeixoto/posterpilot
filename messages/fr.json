@@ -1813,5 +1813,15 @@
 	"shortlist_reason_background": "Fournie avec un arrière-plan assorti",
 	"shortlist_reason_seasons": "Fournie avec {count} affiches de saison",
 	"shortlist_reason_seasons_background": "Fournie avec un arrière-plan et {count} affiches de saison",
-	"shortlist_reason_popular": "Populaire sur {provider}"
+	"shortlist_reason_popular": "Populaire sur {provider}",
+	"staged_title": "En attente",
+	"staged_intro": "Les visuels choisis mais pas encore appliqués. Choisissez-en autant que vous voulez, puis appliquez-les tous ici.",
+	"staged_empty": "Rien en attente. Choisissez un visuel sur la page d'un titre et il apparaîtra ici jusqu'à son application.",
+	"staged_apply": "Appliquer la sélection ({count})",
+	"staged_scope_hint": "L'application écrit tous les choix enregistrés d'un titre, y compris ceux déjà appliqués.",
+	"staged_remove": "Retirer",
+	"staged_remove_label": "Retirer les choix en attente pour {title}",
+	"shortlist_pick_background": "Choisir l'arrière-plan de {author}. {reason}",
+	"shortlist_reason_poster_match": "Va avec l'affiche",
+	"shortlist_reason_poster_set": "Issu d'un ensemble avec affiche assortie"
 }

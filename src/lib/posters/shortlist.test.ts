@@ -5,7 +5,7 @@ import {
 	type FranchiseCandidate,
 	type FranchiseStyle
 } from './matching-style';
-import { chooseStyle, shortlistPosters, suggestedStyle } from './shortlist';
+import { chooseStyle, shortlistBackgrounds, shortlistPosters, suggestedStyle } from './shortlist';
 
 type Art = FranchiseCandidate & { url: string };
 let nextId = 1;
@@ -152,5 +152,45 @@ describe('favourite creators', () => {
 		const background = art('Ana', '1', { kind: 'background' });
 		const poster = art('Other', '2');
 		expect(chooseStyle([background, poster], 1, { favourites })).toEqual(styleOf(poster));
+	});
+});
+
+describe('shortlistBackgrounds', () => {
+	const backdrop = (provider: string, author: string | null = null, setId = provider) =>
+		art(author, setId, { provider, kind: 'background' });
+
+	it('leads with the poster creator, then known creators, sets and what is most liked', () => {
+		const poster = art('Ana', 'a');
+		const otherPoster = art('Cy', 'c');
+		const liked = backdrop('fanarttv');
+		const voted = backdrop('tmdb');
+		const matching = backdrop('mediux', 'Ana', 'a');
+		const starred = backdrop('mediux', 'Bo', 'b');
+		const fromSet = backdrop('mediux', 'Cy', 'c');
+		const entries = shortlistBackgrounds(
+			[poster, otherPoster, voted, liked, fromSet, starred, matching],
+			styleOf(poster),
+			{ favourites: new Set([creatorName('Bo')]) }
+		);
+		expect(entries.map(({ candidate, reason }) => [candidate.id, reason.kind])).toEqual([
+			[matching.id, 'poster_match'],
+			[starred.id, 'favourite'],
+			[fromSet.id, 'poster_set'],
+			[liked.id, 'popular'],
+			[voted.id, 'popular']
+		]);
+	});
+
+	it('stops at five and leaves out dead links and season artwork', () => {
+		const dead = art('Ana', 'a', {
+			kind: 'background',
+			url: 'https://api.mediux.pro/assets/x'
+		});
+		const season = art(null, 'fanarttv', { provider: 'fanarttv', kind: 'background', season: 1 });
+		const liked = Array.from({ length: 8 }, () => backdrop('fanarttv'));
+		const entries = shortlistBackgrounds([dead, season, ...liked], styleOf(dead));
+		expect(entries.map(({ candidate }) => candidate.id)).toEqual(
+			liked.slice(0, 5).map(({ id }) => id)
+		);
 	});
 });

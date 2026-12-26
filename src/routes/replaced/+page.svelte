@@ -55,7 +55,8 @@
 	const reapply = () =>
 		run(async () => {
 			const itemIds = [...new Set(chosen.map((entry) => entry.mediaItemId))];
-			jobId = await applyStoredPicks(itemIds);
+			// What was replaced is on the media server, so that is where it goes back.
+			jobId = await applyStoredPicks(itemIds, 'server');
 			if (!jobId) error = m.replaced_nothing();
 		});
 

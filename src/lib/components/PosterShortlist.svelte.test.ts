@@ -26,3 +26,23 @@ it('names the creator and the reason on each choice, and reports the one picked'
 	await screen.getByRole('button', { name: /Ana.*21 titles/ }).click();
 	expect(onPick).toHaveBeenCalledExactlyOnceWith(7);
 });
+
+it('calls a backdrop a backdrop, and names its source when it has no creator', async () => {
+	const screen = await render(PosterShortlist, {
+		kind: 'background',
+		entries: [
+			{
+				id: 3,
+				src,
+				author: null,
+				provider: 'fanarttv',
+				reason: { kind: 'popular', provider: 'fanarttv' },
+				picked: false
+			}
+		],
+		onPick: vi.fn()
+	});
+	await expect
+		.element(screen.getByRole('button', { name: /backdrop by Fanart\.tv/ }))
+		.toBeInTheDocument();
+});

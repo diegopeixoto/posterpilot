@@ -1813,5 +1813,15 @@
 	"shortlist_reason_background": "附带相配的背景",
 	"shortlist_reason_seasons": "附带 {count} 张季海报",
 	"shortlist_reason_seasons_background": "附带背景和 {count} 张季海报",
-	"shortlist_reason_popular": "在 {provider} 上很受欢迎"
+	"shortlist_reason_popular": "在 {provider} 上很受欢迎",
+	"staged_title": "待应用",
+	"staged_intro": "你已选择但尚未应用的图片。可以先尽情挑选，再在这里一次性应用。",
+	"staged_empty": "没有待应用的图片。在标题页面选择图片后，它会显示在这里，直到你应用它。",
+	"staged_apply": "应用所选 ({count})",
+	"staged_scope_hint": "应用时会写入该标题保存的所有选择，包括之前已应用的。",
+	"staged_remove": "移除",
+	"staged_remove_label": "移除 {title} 的待应用选择",
+	"shortlist_pick_background": "选择 {author} 的背景图。{reason}",
+	"shortlist_reason_poster_match": "与海报相配",
+	"shortlist_reason_poster_set": "来自含有相配海报的套装"
 }

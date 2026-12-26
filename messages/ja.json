@@ -1813,5 +1813,15 @@
 	"shortlist_reason_background": "揃いの背景付き",
 	"shortlist_reason_seasons": "シーズンポスター {count} 枚付き",
 	"shortlist_reason_seasons_background": "背景とシーズンポスター {count} 枚付き",
-	"shortlist_reason_popular": "{provider} で人気"
+	"shortlist_reason_popular": "{provider} で人気",
+	"staged_title": "適用待ち",
+	"staged_intro": "選んだものの、まだ適用していない画像です。好きなだけ選んでから、ここでまとめて適用できます。",
+	"staged_empty": "適用待ちはありません。タイトルのページで画像を選ぶと、適用するまでここに表示されます。",
+	"staged_apply": "選択したものを適用 ({count})",
+	"staged_scope_hint": "適用すると、以前に適用したものも含め、そのタイトルに保存されたすべての選択が書き込まれます。",
+	"staged_remove": "取り消す",
+	"staged_remove_label": "{title} の適用待ちの選択を取り消す",
+	"shortlist_pick_background": "{author} の背景を選ぶ。{reason}",
+	"shortlist_reason_poster_match": "ポスターに合う背景",
+	"shortlist_reason_poster_set": "合うポスターがあるセットの背景"
 }

@@ -29,6 +29,10 @@ export type ShortlistReason =
 	| { kind: 'franchise_cover'; titles: number; of: number }
 	/** The poster comes with matching artwork for the rest of the title. */
 	| { kind: 'set'; background: boolean; seasons: number }
+	/** Backdrops: by the creator of the poster picked or suggested for this title. */
+	| { kind: 'poster_match' }
+	/** Backdrops: its set has a poster too. */
+	| { kind: 'poster_set' }
 	| { kind: 'popular'; provider: string };
 
 export interface ShortlistEntry<T> {
@@ -53,6 +57,9 @@ const MIN_HABIT_TITLES = 2;
 const POPULAR_DEPTH = 10;
 /** The provider whose artwork is stored in the order it is downloaded most. */
 const POPULARITY_PROVIDER = 'theposterdb';
+
+/** Providers without creators, whose backdrops are stored most popular first. */
+const POPULAR_BACKGROUND_PROVIDERS = ['fanarttv', 'tmdb'];
 
 const isRootPoster = (candidate: StyleCandidate) =>
 	candidate.kind === 'poster' && candidate.season === null && candidate.episode === null;
@@ -161,6 +168,77 @@ export function shortlistPosters<T extends ShortlistCandidate>(
 		});
 	}
 	return [...entries.values()].slice(0, SHORTLIST_SIZE);
+}
+
+/**
+ * The same for backdrops. They seldom come with a creator, so after the poster's own style
+ * and known creators this leans on what each provider's visitors like most.
+ */
+export function shortlistBackgrounds<T extends ShortlistCandidate>(
+	candidates: readonly T[],
+	posterStyle: ArtworkStyle | null,
+	taste: TasteInputs = {}
+): ShortlistEntry<T>[] {
+	const usable = candidates.filter((candidate) => !isRetiredArtworkUrl(candidate.url));
+	const backgrounds = usable
+		.filter(
+			({ kind, season, episode }) => kind === 'background' && season === null && episode === null
+		)
+		.sort((a, b) => a.id - b.id);
+	const entries = new Map<number, ShortlistEntry<T>>();
+	const add = (candidate: T | undefined, reason: ShortlistReason) => {
+		if (candidate && entries.size < SHORTLIST_SIZE && !entries.has(candidate.id)) {
+			entries.set(candidate.id, { candidate, reason });
+		}
+	};
+
+	if (posterStyle) {
+		const matching = backgrounds
+			.filter((candidate) => styleTier(candidate, posterStyle) < 2)
+			.sort((a, b) => styleTier(a, posterStyle) - styleTier(b, posterStyle) || a.id - b.id);
+		add(matching[0], { kind: 'poster_match' });
+	}
+
+	const byCreator = Map.groupBy(
+		backgrounds.filter((candidate) => candidate.setAuthor?.trim()),
+		(candidate) => creatorName(candidate.setAuthor as string)
+	);
+	const titlesBy = (creator: string) => taste.habits?.get(creator) ?? 0;
+	const known = [...byCreator.keys()]
+		.filter((creator) => taste.favourites?.has(creator) || titlesBy(creator) >= MIN_HABIT_TITLES)
+		.sort(
+			(a, b) =>
+				Number(taste.favourites?.has(b) ?? false) - Number(taste.favourites?.has(a) ?? false) ||
+				titlesBy(b) - titlesBy(a) ||
+				a.localeCompare(b)
+		);
+	for (const creator of known.slice(0, 2)) {
+		add(
+			byCreator.get(creator)?.[0],
+			taste.favourites?.has(creator)
+				? { kind: 'favourite' }
+				: { kind: 'habit', titles: titlesBy(creator) }
+		);
+	}
+
+	// Two at most, so there is always room for the popular ones below.
+	const posterSets = new Set(usable.filter(isRootPoster).map(setIdOf));
+	const fromSets = backgrounds.filter(
+		(candidate) =>
+			candidate.setAuthor?.trim() &&
+			!entries.has(candidate.id) &&
+			posterSets.has(setIdOf(candidate))
+	);
+	for (const candidate of fromSets.slice(0, entries.size ? 1 : 2)) {
+		add(candidate, { kind: 'poster_set' });
+	}
+
+	for (const provider of POPULAR_BACKGROUND_PROVIDERS) {
+		for (const candidate of backgrounds) {
+			if (candidate.provider === provider) add(candidate, { kind: 'popular', provider });
+		}
+	}
+	return [...entries.values()];
 }
 
 /**
