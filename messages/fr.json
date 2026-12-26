@@ -1752,7 +1752,7 @@
 	"favourites_popular": "Créateurs couvrant le plus de titres de votre bibliothèque",
 	"jobs_preview_only": "Appliquées depuis un petit aperçu, car le fichier complet de ThePosterDB n'a pas pu être téléchargé : {count}. Vérifiez votre compte ThePosterDB dans les paramètres.",
 	"replaced_title": "Visuels remplacés",
-	"replaced_intro": "Jellyfin affiche autre chose que ce que vous avez appliqué pour ces titres, généralement une ancienne image à côté du média.",
+	"replaced_intro": "Votre serveur multimédia affiche autre chose que ce que vous avez appliqué pour ces titres, généralement une ancienne image à côté du média.",
 	"replaced_notice": "Visuels remplacés depuis leur application : {count}",
 	"replaced_notice_link": "Vérifier et réappliquer",
 	"replaced_empty": "Tout ce que vous avez appliqué est toujours en place.",

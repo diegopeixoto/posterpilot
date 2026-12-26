@@ -1752,7 +1752,7 @@
 	"favourites_popular": "Creators with artwork for the most titles in your library",
 	"jobs_preview_only": "Applied from a small preview because the full-size ThePosterDB file couldn't be downloaded: {count}. Check your ThePosterDB login in Settings.",
 	"replaced_title": "Replaced artwork",
-	"replaced_intro": "Jellyfin is showing something other than what you applied for these titles, usually an older image file next to the media.",
+	"replaced_intro": "Your media server is showing something other than what you applied for these titles, usually an older image file next to the media.",
 	"replaced_notice": "Artwork replaced since you applied it: {count}",
 	"replaced_notice_link": "Review and re-apply",
 	"replaced_empty": "Everything you applied is still in place.",

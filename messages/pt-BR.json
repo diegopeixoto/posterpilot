@@ -1752,7 +1752,7 @@
 	"favourites_popular": "Criadores com artes para mais títulos da sua biblioteca",
 	"jobs_preview_only": "Aplicadas a partir de uma prévia pequena porque o arquivo completo do ThePosterDB não pôde ser baixado: {count}. Verifique seu login do ThePosterDB nas Configurações.",
 	"replaced_title": "Artes substituídas",
-	"replaced_intro": "O Jellyfin está mostrando algo diferente do que você aplicou nestes títulos, geralmente uma imagem antiga ao lado da mídia.",
+	"replaced_intro": "Seu servidor de mídia está mostrando algo diferente do que você aplicou nestes títulos, geralmente uma imagem antiga ao lado da mídia.",
 	"replaced_notice": "Artes substituídas desde que você as aplicou: {count}",
 	"replaced_notice_link": "Revisar e reaplicar",
 	"replaced_empty": "Tudo o que você aplicou continua no lugar.",

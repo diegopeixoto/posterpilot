@@ -1752,7 +1752,7 @@
 	"favourites_popular": "覆盖你媒体库中最多作品的创作者",
 	"jobs_preview_only": "因无法下载 ThePosterDB 原图而使用小尺寸预览图应用的图片：{count}。请在设置中检查 ThePosterDB 登录信息。",
 	"replaced_title": "被替换的图片",
-	"replaced_intro": "这些作品在 Jellyfin 中显示的不是你应用的图片，通常是媒体旁边的旧图片文件所致。",
+	"replaced_intro": "这些作品在媒体服务器中显示的不是你应用的图片，通常是媒体旁边的旧图片文件所致。",
 	"replaced_notice": "应用后被替换的图片：{count}",
 	"replaced_notice_link": "查看并重新应用",
 	"replaced_empty": "你应用的图片都还在。",

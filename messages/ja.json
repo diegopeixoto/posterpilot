@@ -1752,7 +1752,7 @@
 	"favourites_popular": "ライブラリ内で最も多くのタイトルに対応する作者",
 	"jobs_preview_only": "ThePosterDB の原寸ファイルをダウンロードできず、小さいプレビューを適用した画像: {count}。設定で ThePosterDB のログインを確認してください。",
 	"replaced_title": "置き換えられたアートワーク",
-	"replaced_intro": "これらのタイトルでは、適用したものとは別の画像が Jellyfin に表示されています。多くはメディアの隣にある古い画像ファイルが原因です。",
+	"replaced_intro": "これらのタイトルでは、適用したものとは別の画像がメディアサーバーに表示されています。多くはメディアの隣にある古い画像ファイルが原因です。",
 	"replaced_notice": "適用後に置き換えられたアートワーク: {count}",
 	"replaced_notice_link": "確認して再適用",
 	"replaced_empty": "適用したものはすべてそのままです。",

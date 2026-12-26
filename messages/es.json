@@ -1752,7 +1752,7 @@
 	"favourites_popular": "Creadores con material para más títulos de tu biblioteca",
 	"jobs_preview_only": "Aplicadas desde una vista previa pequeña porque no se pudo descargar el archivo completo de ThePosterDB: {count}. Revisa tu cuenta de ThePosterDB en Ajustes.",
 	"replaced_title": "Imágenes reemplazadas",
-	"replaced_intro": "Jellyfin muestra algo distinto de lo que aplicaste en estos títulos, normalmente un archivo de imagen más antiguo junto al contenido.",
+	"replaced_intro": "Tu servidor multimedia muestra algo distinto de lo que aplicaste en estos títulos, normalmente un archivo de imagen más antiguo junto al contenido.",
 	"replaced_notice": "Imágenes reemplazadas desde que las aplicaste: {count}",
 	"replaced_notice_link": "Revisar y volver a aplicar",
 	"replaced_empty": "Todo lo que aplicaste sigue en su sitio.",
