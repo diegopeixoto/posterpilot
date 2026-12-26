@@ -26,7 +26,7 @@ const runtime = {
 	appUrl: `http://127.0.0.1:${appPort}`,
 	fakeJellyfinUrl: `http://127.0.0.1:${jellyfinPort}`,
 	fakePlexUrl: `http://127.0.0.1:${plexPort}`,
-	fakeMediuxUrl: 'https://api.mediux.pro/e2e-assets',
+	fakeMediuxUrl: 'https://img.mediux.io/e2e-assets',
 	dataDirectory,
 	databaseFile,
 	kometaDirectory,

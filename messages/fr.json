@@ -1803,5 +1803,15 @@
 	"jellyfin_picker_step_repository": "Dans Jellyfin, ouvrez Tableau de bord → Extensions → Dépôts et ajoutez :",
 	"jellyfin_picker_step_install": "Installez PosterPilot depuis le catalogue, puis redémarrez Jellyfin.",
 	"jellyfin_picker_step_address": "Collez l'adresse ci-dessous dans les paramètres de l'extension.",
-	"jellyfin_picker_url": "Adresse du sélecteur"
+	"jellyfin_picker_url": "Adresse du sélecteur",
+	"shortlist_title": "À regarder en premier",
+	"shortlist_pick": "Choisir l'affiche de {author}. {reason}",
+	"shortlist_reason_franchise": "Assortie à {count} autres de vos titres de cette saga",
+	"shortlist_reason_favourite": "L'un de vos créateurs favoris",
+	"shortlist_reason_habit": "Vous avez choisi ce créateur pour {count} titres",
+	"shortlist_reason_franchise_cover": "A des affiches pour {count} sur {total} dans cette saga",
+	"shortlist_reason_background": "Fournie avec un arrière-plan assorti",
+	"shortlist_reason_seasons": "Fournie avec {count} affiches de saison",
+	"shortlist_reason_seasons_background": "Fournie avec un arrière-plan et {count} affiches de saison",
+	"shortlist_reason_popular": "Populaire sur {provider}"
 }

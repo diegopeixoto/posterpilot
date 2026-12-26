@@ -1803,5 +1803,15 @@
 	"jellyfin_picker_step_repository": "En Jellyfin, abre Panel → Complementos → Repositorios y añade:",
 	"jellyfin_picker_step_install": "Instala PosterPilot desde el catálogo y reinicia Jellyfin.",
 	"jellyfin_picker_step_address": "Pega la dirección de abajo en los ajustes del complemento.",
-	"jellyfin_picker_url": "Dirección del selector"
+	"jellyfin_picker_url": "Dirección del selector",
+	"shortlist_title": "Vale la pena verlos",
+	"shortlist_pick": "Elegir el póster de {author}. {reason}",
+	"shortlist_reason_franchise": "Combina con otros {count} títulos tuyos de esta franquicia",
+	"shortlist_reason_favourite": "Uno de tus creadores favoritos",
+	"shortlist_reason_habit": "Has usado a este creador en {count} títulos",
+	"shortlist_reason_franchise_cover": "Tiene pósteres para {count} de {total} en esta franquicia",
+	"shortlist_reason_background": "Incluye un fondo a juego",
+	"shortlist_reason_seasons": "Incluye {count} pósteres de temporada",
+	"shortlist_reason_seasons_background": "Incluye un fondo y {count} pósteres de temporada",
+	"shortlist_reason_popular": "Popular en {provider}"
 }

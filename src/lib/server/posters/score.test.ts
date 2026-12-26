@@ -48,11 +48,21 @@ describe('scorePoster', () => {
 		expect(ideal).toBeGreaterThan(square);
 	});
 
-	it('scores a 16:9 image well as a background but poorly as a poster', () => {
+	it('scores a wide image well as a background but poorly as a poster', () => {
 		const wide = { provider: 'mediux', width: 1920, height: 1080 };
-		const asBackground = scorePoster({ ...wide, kind: 'background' }, weights);
-		const asPoster = scorePoster({ ...wide, kind: 'poster' }, weights);
-		expect(asBackground).toBeGreaterThan(asPoster);
+		const tall = { provider: 'mediux', width: 1080, height: 1920 };
+		expect(scorePoster({ ...wide, kind: 'background' }, weights)).toBeGreaterThan(
+			scorePoster({ ...tall, kind: 'background' }, weights)
+		);
+		expect(scorePoster({ ...tall, kind: 'poster' }, weights)).toBeGreaterThan(
+			scorePoster({ ...wide, kind: 'poster' }, weights)
+		);
+	});
+
+	it('does not let an oversized poster outrank a better-loved source', () => {
+		const huge = { provider: 'tmdb', width: 4000, height: 6000, kind: 'poster' };
+		const usual = { provider: 'mediux', width: 1000, height: 1500, kind: 'poster' };
+		expect(scorePoster(usual, weights)).toBeGreaterThan(scorePoster(huge, weights));
 	});
 
 	it('scores a title_card against the 16:9 ideal', () => {
@@ -67,22 +77,22 @@ describe('scorePoster', () => {
 		expect(good).toBeGreaterThan(tall);
 	});
 
-	it('degrades gracefully when dimensions are null (no NaN, only provider term)', () => {
-		const score = scorePoster(
-			{ provider: 'mediux', width: null, height: null, kind: 'poster' },
-			weights
-		);
-		expect(Number.isNaN(score)).toBe(false);
-		expect(score).toBe(weights.providerWeights.mediux);
-	});
-
-	it('treats a missing height like null dimensions', () => {
-		const score = scorePoster(
-			{ provider: 'tmdb', width: 1000, height: null, kind: 'poster' },
-			weights
-		);
-		expect(Number.isNaN(score)).toBe(false);
-		expect(score).toBe(weights.providerWeights.tmdb);
+	it('does not hold missing dimensions against a candidate', () => {
+		const known = { width: 1000, height: 1500, kind: 'poster' };
+		for (const [width, height] of [
+			[null, null],
+			[1000, null],
+			[0, 0]
+		]) {
+			const unknown = { provider: 'theposterdb', width, height, kind: 'poster' };
+			expect(scorePoster(unknown, weights)).toBeCloseTo(
+				scorePoster({ ...known, provider: 'theposterdb' }, weights),
+				10
+			);
+			expect(scorePoster(unknown, weights)).toBeGreaterThan(
+				scorePoster({ ...known, width: 2000, height: 3000, provider: 'tmdb' }, weights)
+			);
+		}
 	});
 
 	it('gives 0 for an unknown provider but still adds resolution/aspect terms', () => {

@@ -1803,5 +1803,15 @@
 	"jellyfin_picker_step_repository": "In Jellyfin, open Dashboard → Plugins → Repositories and add:",
 	"jellyfin_picker_step_install": "Install PosterPilot from the catalog, then restart Jellyfin.",
 	"jellyfin_picker_step_address": "Paste the address below into the plugin's settings.",
-	"jellyfin_picker_url": "Picker address"
+	"jellyfin_picker_url": "Picker address",
+	"shortlist_title": "Worth a look",
+	"shortlist_pick": "Pick the poster by {author}. {reason}",
+	"shortlist_reason_franchise": "Matches {count} of your other titles in this franchise",
+	"shortlist_reason_favourite": "One of your favourite creators",
+	"shortlist_reason_habit": "You've used this creator for {count} titles",
+	"shortlist_reason_franchise_cover": "Has posters for {count} of {total} in this franchise",
+	"shortlist_reason_background": "Comes with a matching background",
+	"shortlist_reason_seasons": "Comes with {count} season posters",
+	"shortlist_reason_seasons_background": "Comes with a background and {count} season posters",
+	"shortlist_reason_popular": "Popular on {provider}"
 }

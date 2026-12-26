@@ -64,8 +64,9 @@ translating guides live at
    **provider order you set** — pick a whole set or assemble a custom poster +
    backdrop set from any provider, a pasted URL, or an uploaded file. For shows you
    can stage **per-season posters and per-episode title cards** independently of the
-   show cover, and the best-scored candidate is pre-selected per slot as an
-   overridable **suggestion**. Every tile has an **enlarge** control that opens the
+   show cover. A short list of **suggested posters** leads each title, each with its
+   reason: a match with the rest of a franchise, a creator you use a lot, a full set,
+   or popularity. Every tile has an **enlarge** control that opens the
    full-size artwork without staging anything, and **load more** pulls the rest of a
    provider's inventory instead of stopping at the first page. A **preferred artwork
    language** — set globally, or switched per item — narrows TMDB results while

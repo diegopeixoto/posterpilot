@@ -1803,5 +1803,15 @@
 	"jellyfin_picker_step_repository": "Jellyfin でダッシュボード → プラグイン → リポジトリを開き、次を追加します:",
 	"jellyfin_picker_step_install": "カタログから PosterPilot をインストールし、Jellyfin を再起動します。",
 	"jellyfin_picker_step_address": "下のアドレスをプラグインの設定に貼り付けます。",
-	"jellyfin_picker_url": "画像選択用アドレス"
+	"jellyfin_picker_url": "画像選択用アドレス",
+	"shortlist_title": "おすすめの候補",
+	"shortlist_pick": "{author} のポスターを選択。{reason}",
+	"shortlist_reason_franchise": "このシリーズの他の {count} 作品と揃います",
+	"shortlist_reason_favourite": "お気に入りの作者です",
+	"shortlist_reason_habit": "この作者を {count} 作品で使用しています",
+	"shortlist_reason_franchise_cover": "このシリーズ {total} 作品中 {count} 作品のポスターがあります",
+	"shortlist_reason_background": "揃いの背景付き",
+	"shortlist_reason_seasons": "シーズンポスター {count} 枚付き",
+	"shortlist_reason_seasons_background": "背景とシーズンポスター {count} 枚付き",
+	"shortlist_reason_popular": "{provider} で人気"
 }

@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { m } from '$lib/paraglide/messages';
+	import PosterShortlist from '$lib/components/PosterShortlist.svelte';
 	import ManualTmdbMatch from '$lib/components/ManualTmdbMatch.svelte';
 	import {
 		COVERAGE_FILTER_VALUES,
@@ -227,26 +228,34 @@
 		const poster = entry.suggestion.poster;
 		const background = entry.suggestion.background;
 		if (!poster && !background) return;
-		actionBusy.add(entry.item.id);
+		await stageArtwork(entry.item.id, {
+			...(poster ? { posterUrl: poster.url, posterCandidateId: poster.id } : {}),
+			...(background ? { backgroundUrl: background.url, backgroundCandidateId: background.id } : {})
+		});
+	}
+
+	async function stageArtwork(itemId: number, selection: Record<string, string | number>) {
+		actionBusy.add(itemId);
 		try {
-			const response = await fetch(`/api/items/${entry.item.id}/select`, {
+			const response = await fetch(`/api/items/${itemId}/select`, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					...(poster ? { posterUrl: poster.url, posterCandidateId: poster.id } : {}),
-					...(background
-						? { backgroundUrl: background.url, backgroundCandidateId: background.id }
-						: {})
-				})
+				body: JSON.stringify(selection)
 			});
 			if (!response.ok) throw new Error('stage_failed');
-			actionBusy.delete(entry.item.id);
-			await performAction(entry.item.id, 'staged');
+			actionBusy.delete(itemId);
+			await performAction(itemId, 'staged');
 		} catch {
 			liveMessage = m.review_action_failed();
 		} finally {
-			actionBusy.delete(entry.item.id);
+			actionBusy.delete(itemId);
 		}
+	}
+
+	async function pickShortlisted(entry: (typeof data.items)[number], id: number) {
+		const poster = entry.shortlist.find((candidate) => candidate.id === id);
+		if (!poster || actionBusy.has(entry.item.id)) return;
+		await stageArtwork(entry.item.id, { posterUrl: poster.url, posterCandidateId: poster.id });
 	}
 
 	function proxied(url: string | null): string | null {
@@ -642,6 +651,26 @@
 					{/if}
 				</div>
 
+				{#if data.showSuggestions && entry.shortlist.length}
+					<div class="mt-4">
+						<h3 class="mb-2 text-xs font-semibold tracking-wide text-text-muted uppercase">
+							{m.shortlist_title()}
+						</h3>
+						<PosterShortlist
+							entries={entry.shortlist.map((candidate) => ({
+								id: candidate.id,
+								src: `/api/thumb?url=${encodeURIComponent(candidate.previewUrl ?? candidate.url)}`,
+								author: candidate.setAuthor,
+								provider: candidate.provider,
+								reason: candidate.reason,
+								picked: candidate.id === entry.item.selectedPosterCandidateId
+							}))}
+							disabled={actionBusy.has(entry.item.id)}
+							onPick={(id) => void pickShortlisted(entry, id)}
+						/>
+					</div>
+				{/if}
+
 				{#if entry.failedSlots.length}
 					<div class="mt-4 rounded-control border border-red-900/50 bg-red-950/20 p-3">
 						<p class="text-xs font-semibold text-red-200">{m.review_failed_slots()}</p>
@@ -656,7 +685,7 @@
 				{/if}
 
 				<div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
-					{#if entry.suggestion.poster || entry.suggestion.background}
+					{#if data.showSuggestions && (entry.suggestion.poster || entry.suggestion.background)}
 						<button
 							type="button"
 							class="btn btn-accent"

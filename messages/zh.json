@@ -1803,5 +1803,15 @@
 	"jellyfin_picker_step_repository": "在 Jellyfin 中打开 控制台 → 插件 → 存储库，添加：",
 	"jellyfin_picker_step_install": "从目录安装 PosterPilot，然后重启 Jellyfin。",
 	"jellyfin_picker_step_address": "将下面的地址粘贴到插件设置中。",
-	"jellyfin_picker_url": "图片选择地址"
+	"jellyfin_picker_url": "图片选择地址",
+	"shortlist_title": "值得一看",
+	"shortlist_pick": "选择 {author} 的海报。{reason}",
+	"shortlist_reason_franchise": "与您在此系列中的另外 {count} 部作品相配",
+	"shortlist_reason_favourite": "您收藏的创作者之一",
+	"shortlist_reason_habit": "您已在 {count} 部作品中使用过此创作者",
+	"shortlist_reason_franchise_cover": "为此系列 {total} 部中的 {count} 部提供海报",
+	"shortlist_reason_background": "附带相配的背景",
+	"shortlist_reason_seasons": "附带 {count} 张季海报",
+	"shortlist_reason_seasons_background": "附带背景和 {count} 张季海报",
+	"shortlist_reason_popular": "在 {provider} 上很受欢迎"
 }

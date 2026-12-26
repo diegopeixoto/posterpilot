@@ -9,9 +9,10 @@ import {
 } from '$lib/server/db/schema';
 import {
 	rankFranchiseStyles,
-	type ArtworkStyle,
-	type FranchiseCandidate
+	type FranchiseCandidate,
+	type FranchiseStyle
 } from '$lib/posters/matching-style';
+import type { Taste } from './taste';
 import { findEquivalentStagedArtworkCandidate } from '$lib/posters/selection-match';
 
 type Database = LibSQLDatabase<typeof schema>;
@@ -24,9 +25,9 @@ export async function loadFranchiseStyles(
 	database: Database,
 	serverInstanceId: string,
 	itemIds: readonly number[],
-	favourites: ReadonlySet<string>
-): Promise<Map<number, ArtworkStyle[]>> {
-	const styles = new Map<number, ArtworkStyle[]>();
+	taste: Taste
+): Promise<Map<number, FranchiseStyle[]>> {
+	const styles = new Map<number, FranchiseStyle[]>();
 	if (itemIds.length === 0) return styles;
 
 	const franchiseMembers = and(
@@ -111,7 +112,16 @@ export async function loadFranchiseStyles(
 		const ranked = rankFranchiseStyles(
 			group.flatMap((member) => byItem.get(member.mediaItemId) ?? []),
 			picked,
-			favourites
+			taste.favourites,
+			{
+				habits: taste.habits,
+				creators: new Map(
+					group.flatMap(({ mediaItemId }) => {
+						const creator = taste.creators.get(mediaItemId);
+						return creator ? [[mediaItemId, creator] as const] : [];
+					})
+				)
+			}
 		);
 		for (const { mediaItemId } of group) {
 			if (wanted.has(mediaItemId)) styles.set(mediaItemId, ranked);

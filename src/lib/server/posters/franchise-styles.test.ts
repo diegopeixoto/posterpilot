@@ -12,6 +12,7 @@ let client: Client;
 let path: string;
 const database = () => drizzle(client, { schema });
 const ana = { provider: 'mediux', setId: '10', setAuthor: 'Ana' };
+const noTaste = { favourites: new Set<string>(), creators: new Map(), habits: new Map() };
 const bo = { provider: 'mediux', setId: '20', setAuthor: 'Bo' };
 
 beforeEach(async () => {
@@ -81,8 +82,8 @@ afterEach(() => {
 });
 
 it('shares one order across a franchise and ignores hand-made lists', async () => {
-	const styles = await loadFranchiseStyles(database(), 's', [1, 2, 3], new Set());
-	expect(styles.get(1)).toEqual([styleOf(ana), styleOf(bo)]);
+	const styles = await loadFranchiseStyles(database(), 's', [1, 2, 3], noTaste);
+	expect(styles.get(1)).toMatchObject([styleOf(ana)!, styleOf(bo)!]);
 	expect(styles.get(2)).toEqual(styles.get(1));
 	expect(styles.has(3)).toBe(false);
 });
@@ -91,6 +92,6 @@ it('follows what was picked for another title, even after a new search', async (
 	await client.execute(
 		"UPDATE media_items SET selected_poster_url = 'https://example.test/Bo/2.jpg', selected_poster_provider = 'mediux' WHERE id = 2"
 	);
-	const styles = await loadFranchiseStyles(database(), 's', [1], new Set());
-	expect(styles.get(1)?.[0]).toEqual(styleOf(bo));
+	const styles = await loadFranchiseStyles(database(), 's', [1], noTaste);
+	expect(styles.get(1)?.[0]).toMatchObject(styleOf(bo)!);
 });

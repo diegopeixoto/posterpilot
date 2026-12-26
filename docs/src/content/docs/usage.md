@@ -261,7 +261,7 @@ shows), genres, and overview, plus the top-billed cast.
   providers — not in the order discovery happened to finish, which records only which
   provider answered first. That order is presentation plus a tie-break between
   candidates that scored _exactly_ equal; it never overturns an unequal score, so a
-  sharper image from a provider you placed last still wins the suggestion. See
+  better-scored image from a provider you placed last still wins a bulk apply. See
   [Configuration → Provider order](/posterpilot/configuration/#provider-order).
 - Each provider's source chip carries its own **⟳ re-search** control
   ("Re-search MediUX", "Re-search ThePosterDB", …). It re-runs discovery for just
@@ -269,19 +269,22 @@ shows), genres, and overview, plus the top-billed cast.
   results instead of the copy cached for `HTTP_CACHE_TTL_DAYS`. The fresh run
   replaces that provider's stored candidates; every other provider's candidates
   are left untouched.
-- When **suggested artwork** is enabled, one candidate for each slot is suggested, and
-  suggestions **match each other**. PosterPilot follows one creator's set, chosen in
-  this order: artwork you already picked for the title; the style its movie franchise
-  shares, starting with one you picked for another film in it; then the set covering
-  most of the title's posters, seasons, title cards, and background. A slot that style
-  does not cover falls back to the highest-scored candidate.
+- When **suggested artwork** is enabled, a title opens with **up to five posters by
+  different creators**, each with its reason. They come from, in this order: the creator
+  you used for other films in the same franchise; favourites and the creators whose posters
+  you have applied most; the fullest matching set; and ThePosterDB's most downloaded.
+  PosterPilot learns only from posters you picked yourself, not from ones a bulk apply
+  chose. Pick one, and suggestions for the background, seasons, and title cards **follow
+  the same creator**. A slot they have nothing for gets no suggestion.
+- A **bulk apply** has to choose something for every slot, so it uses the first of those
+  posters and falls back to the highest-scored candidate.
 - Star a creator next to their set, or in **Settings → Metadata & providers**, to make them a
   **favourite**. Suggestions then use their set first, after your own picks and unless it
   would break up a franchise: there a favourite leads only when they cover at least half
   of it.
 - Each suggestion is clearly marked for an explicit stage/accept action; it is not silently saved.
-  Candidates are scored on provider quality, resolution, and aspect-fit; tune the
-  weights — or turn the pre-selection off — in Settings (see
+  Scores rate provider, resolution, and aspect-fit, and only settle what a bulk apply does
+  where taste gives no answer; tune the weights — or turn suggestions off — in Settings (see
   [Configuration → Performance and tuning](/posterpilot/configuration/#performance-and-tuning)).
 
 You can stage a whole set ("use this set"), or take an individual poster from one

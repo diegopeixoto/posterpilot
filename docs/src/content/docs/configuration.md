@@ -373,7 +373,8 @@ and locks the control in the UI.
   PosterPilot searches for its covers so they are ready to review. Nothing is picked or
   applied, and the first sync of a library is left alone.
 - **Suggested artwork** (`SUGGEST_PRESELECT`, default on). When on, the item and
-  review views compute and label the highest-scored candidate per slot. Accepting or
+  review views offer up to five posters, each with the reason it is there, and label
+  matching artwork for the other slots. Accepting or
   staging that suggestion remains an explicit action; page load does not silently
   persist it. Turn it off to hide automatic suggestions.
 - **Lock artwork applied on Jellyfin/Emby** (`JELLYFIN_ITEM_LOCK`, default off).
@@ -541,7 +542,7 @@ and are locked in the UI.
 | `HTTP_CACHE_TTL_DAYS`     | HTTP cache TTL            | `7`                                   | How long cached HTTP responses (scrapes) are reused, in days.                                 |
 | `APPLY_CONCURRENCY`       | Apply concurrency         | `4`                                   | How many items a bulk apply processes concurrently.                                           |
 | `DISCOVER_NEW_TITLES`     | Search for new titles     | on                                    | Search covers for titles a sync adds. Nothing is picked or applied.                           |
-| `SUGGEST_PRESELECT`       | Suggested artwork         | on                                    | Compute and label top-scored candidates; accepting/staging remains explicit.                  |
+| `SUGGEST_PRESELECT`       | Suggested artwork         | on                                    | Offer suggested posters and matching artwork; accepting/staging remains explicit.             |
 | `JELLYFIN_ITEM_LOCK`      | Lock artwork on Jellyfin/Emby | off                               | Set the item's `LockData` after applying artwork. Also stops that item's metadata refreshes until undo. |
 | `INCREMENTAL_SYNC`        | Incremental sync          | on                                    | Skip unchanged items on repeat syncs (a full rescan stays available).                         |
 | `LIBRARY_DEFAULT_SORT`    | Library default sort      | `title`                               | Sort the library wall opens with: `title`, `year`, `rating`, `runtime`, `recent`, or `added`. |

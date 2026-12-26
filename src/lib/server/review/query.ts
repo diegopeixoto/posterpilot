@@ -14,9 +14,11 @@ import {
 import { REVIEW_STATES, type ReviewState } from './state';
 import { reviewStateExpression } from './state-sql';
 import { buildReviewDashboardSummary } from './dashboard-summary';
-import { chooseStyle, styleTier, type ArtworkStyle } from '$lib/posters/matching-style';
+import { styleTier, type FranchiseStyle } from '$lib/posters/matching-style';
+import { isRetiredArtworkUrl } from '$lib/posters/retired-links';
+import { shortlistPosters, suggestedStyle, type ShortlistReason } from '$lib/posters/shortlist';
 import { findEquivalentStagedArtworkCandidate } from '$lib/posters/selection-match';
-import { getFavouriteCreatorNames } from '$lib/server/posters/favourite-creators';
+import { loadTaste } from '$lib/server/posters/taste';
 import { loadFranchiseStyles } from '$lib/server/posters/franchise-styles';
 import { resolveStagedArtworkPreview } from '$lib/server/posters/selection-preview';
 
@@ -57,6 +59,23 @@ export interface ReviewCandidateSummary {
 	setAuthor: string | null;
 	score: number | null;
 	stale: boolean;
+}
+
+/** A pick that can still be applied, so nothing needs suggesting in its place. */
+function isUsable(pick: { url: string } | null | undefined): boolean {
+	return Boolean(pick && !isRetiredArtworkUrl(pick.url));
+}
+
+function summarize(
+	candidate: Omit<ReviewCandidateSummary, 'kind'> & { kind: string }
+): ReviewCandidateSummary {
+	const kind = candidate.kind === 'background' ? 'background' : 'poster';
+	const { id, url, previewUrl, provider, setId, setAuthor, score, stale } = candidate;
+	return { id, url, previewUrl, kind, provider, setId, setAuthor, score, stale };
+}
+
+export interface ReviewShortlistEntry extends ReviewCandidateSummary {
+	reason: ShortlistReason;
 }
 
 function reviewConditions(filter: ReviewFilter): SQL[] {
@@ -200,7 +219,7 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 	const visibleCandidateCondition = selectedCandidateIds.length
 		? or(eq(posterCandidates.active, true), inArray(posterCandidates.id, selectedCandidateIds))
 		: eq(posterCandidates.active, true);
-	const favourites = await getFavouriteCreatorNames(db);
+	const taste = await loadTaste(db, filter.serverInstanceId);
 	const showIds = rows.filter((item) => item.type === 'show').map((item) => item.id);
 	const [candidates, failedSlots, childCandidates, franchiseStyles] = ids.length
 		? await Promise.all([
@@ -271,7 +290,8 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 						kind: posterCandidates.kind,
 						season: posterCandidates.season,
 						episode: posterCandidates.episode,
-						score: posterCandidates.score
+						score: posterCandidates.score,
+						url: posterCandidates.url
 					})
 					.from(posterCandidates)
 					.where(
@@ -282,9 +302,9 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 							inArray(posterCandidates.kind, ['season', 'title_card'])
 						)
 					),
-				loadFranchiseStyles(db, filter.serverInstanceId, ids, favourites)
+				loadFranchiseStyles(db, filter.serverInstanceId, ids, taste)
 			])
-		: [[], [], [], new Map<number, ArtworkStyle[]>()];
+		: [[], [], [], new Map<number, FranchiseStyle[]>()];
 	const childrenByItem = Map.groupBy(childCandidates, (candidate) => candidate.mediaItemId);
 
 	const items = rows.map((item) => {
@@ -312,29 +332,26 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 				provider: item.selectedBackgroundProvider
 			}
 		);
-		const style = chooseStyle([...activeOwn, ...(childrenByItem.get(item.id) ?? [])], {
-			picked: [posterPick?.id, backgroundPick?.id],
-			franchise: franchiseStyles.get(item.id),
-			favourites
+		const entries = shortlistPosters(
+			[...activeOwn, ...(childrenByItem.get(item.id) ?? [])],
+			item.id,
+			{ ...taste, franchise: franchiseStyles.get(item.id) }
+		);
+		const style = suggestedStyle(activeOwn, [posterPick?.id, backgroundPick?.id], entries);
+		const summaries = new Map(activeOwn.map((entry) => [entry.id, summarize(entry)]));
+		const shortlist: ReviewShortlistEntry[] = entries.flatMap(({ candidate, reason }) => {
+			const summary = summaries.get(candidate.id);
+			return summary ? [{ ...summary, reason }] : [];
 		});
-		const first = (kind: 'poster' | 'background'): ReviewCandidateSummary | null => {
-			// Rows arrive best score first, and the sort is stable.
+		// Only artwork by the suggested creator: anything else would be a guess.
+		const matching = (kind: 'poster' | 'background') => {
 			const [candidate] = activeOwn
-				.filter((entry) => entry.kind === kind)
+				.filter(
+					(entry) =>
+						entry.kind === kind && styleTier(entry, style) < 2 && !isRetiredArtworkUrl(entry.url)
+				)
 				.sort((a, b) => styleTier(a, style) - styleTier(b, style));
-			return candidate
-				? {
-						id: candidate.id,
-						url: candidate.url,
-						previewUrl: candidate.previewUrl,
-						kind,
-						provider: candidate.provider,
-						setId: candidate.setId,
-						setAuthor: candidate.setAuthor,
-						score: candidate.score,
-						stale: candidate.stale
-					}
-				: null;
+			return candidate ? summarize(candidate) : null;
 		};
 		return {
 			item: {
@@ -356,7 +373,11 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 				hasCurrentPoster: item.hasCurrentPoster === 1,
 				hasCurrentBackground: item.hasCurrentBackground === 1
 			},
-			suggestion: { poster: first('poster'), background: first('background') },
+			suggestion: {
+				poster: isUsable(posterPick) ? null : (shortlist[0] ?? matching('poster')),
+				background: isUsable(backgroundPick) ? null : matching('background')
+			},
+			shortlist,
 			failedSlots: failedSlots.filter((slot) => slot.mediaItemId === item.id)
 		};
 	});
