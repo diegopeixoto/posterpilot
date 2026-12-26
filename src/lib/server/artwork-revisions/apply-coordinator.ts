@@ -76,6 +76,10 @@ export interface ArtworkApplyCoordinatorOptions {
 	fetchArtworkBytes?: (
 		url: string
 	) => Promise<ArrayBuffer | Pick<DownloadedRemoteArtwork, 'bytes' | 'contentType'> | null>;
+	/** A better file than the selection's own URL when one exists; null uses that URL. */
+	fetchOriginalArtwork?: (
+		selection: ApplyPlanOperation['selection']
+	) => Promise<Pick<DownloadedRemoteArtwork, 'bytes' | 'contentType'> | null>;
 }
 
 function safeNow(clock: () => Date): Date {
@@ -282,7 +286,8 @@ export function createArtworkApplyCoordinator(options: ArtworkApplyCoordinatorOp
 		const expected = preparedArtwork(
 			options.fetchArtworkBytes
 				? await options.fetchArtworkBytes(operation.selection.url)
-				: await preflightServerArtwork(operation.selection.url, operation.selection.provider)
+				: ((await options.fetchOriginalArtwork?.(operation.selection)) ??
+						(await preflightServerArtwork(operation.selection.url, operation.selection.provider)))
 		);
 		let beforeArtwork: ServerArtwork | null | undefined;
 		if (server?.readArtwork) {

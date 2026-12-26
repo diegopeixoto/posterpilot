@@ -33,7 +33,7 @@ import {
 export async function discoverForItem(
 	item: MediaItem,
 	config: AppConfig,
-	opts?: { forceRefresh?: boolean; providers?: readonly string[] }
+	opts?: { forceRefresh?: boolean; bulk?: boolean; providers?: readonly string[] }
 ): Promise<number> {
 	const requestedProviders = opts?.providers ? new Set(opts.providers) : null;
 	const providers = requestedProviders
@@ -99,7 +99,10 @@ export async function discoverForItem(
 			attempted += 1;
 			try {
 				const discovery = providerDiscovery(
-					await provider.discover(item, config, { forceRefresh: opts?.forceRefresh })
+					await provider.discover(item, config, {
+						forceRefresh: opts?.forceRefresh,
+						bulk: opts?.bulk
+					})
 				);
 				const candidates = discovery.sets.flatMap((set) =>
 					set.candidates.map((candidate) => {

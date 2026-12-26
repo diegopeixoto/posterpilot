@@ -2,8 +2,15 @@ import { fetchParsed } from '$lib/server/http';
 import { BROWSER_USER_AGENT } from '$lib/server/ua';
 import type { AppConfig } from '$lib/server/config';
 import type { MediaItem } from '$lib/server/db/schema';
-import type { PosterProvider } from './types';
-import { bestThePosterDbResultId, parseThePosterDbAssets } from './parse';
+import type { ArtworkSet, PosterProvider, ProviderDiscovery } from './types';
+import {
+	bestThePosterDbResultId,
+	hasNextThePosterDbPage,
+	parseThePosterDbAssets,
+	parseThePosterDbSeason,
+	parseThePosterDbSeasons
+} from './parse';
+import { thePosterDbSpacing } from './theposterdb-spacing';
 import { getThePosterDbSession, invalidateThePosterDbSession } from './theposterdb-session';
 import { isCloudflareChallenge, ProviderScrapeError } from './scrape-error';
 
@@ -27,17 +34,38 @@ import { isCloudflareChallenge, ProviderScrapeError } from './scrape-error';
  * result is the only "logged out" signal there is. A failed sign-in falls back to
  * anonymous scraping rather than failing the run; the failure is recorded only when
  * that anonymous attempt yields no artwork at all.
+ *
+ * A title page lists 24 posters, most downloaded first, and links to the next page; a
+ * show's page also offers one filtered listing per season. Both are followed up to a
+ * limit, and a library-wide search reads only the first page of each. When a later page
+ * fails, the posters already read are kept and that list is reported as incomplete.
  */
 
 const BASE_URL = 'https://theposterdb.com';
+
+/**
+ * Eight pages roughly match the 200 posters kept from TMDB; popular titles were seen to
+ * stay below that.
+ */
+const MAX_PAGES = 8;
+/** Pages per season. A long show multiplies this, and requests are spaced out. */
+const MAX_SEASON_PAGES = 2;
+
+interface Scrape {
+	sets: ArtworkSet[];
+	/** The page showed poster cards, but none with usable artwork. */
+	placeholderOnly: boolean;
+	/** Kinds with more posters than were read. */
+	incomplete: ('poster' | 'season')[];
+}
 
 export const thePosterDbProvider: PosterProvider = {
 	id: 'theposterdb',
 	label: 'ThePosterDB',
 	requiresKey: false,
 	isAvailable: (config) => config.providerThePosterDb,
-	async discover(item: MediaItem, config: AppConfig, opts) {
-		const attempt = async (cookie: string | null, forceRefresh?: boolean) => {
+	async discover(item: MediaItem, config: AppConfig, opts): Promise<ProviderDiscovery> {
+		const attempt = async (cookie: string | null, forceRefresh?: boolean): Promise<Scrape> => {
 			// Only the parsed result of each page is cached, not the page itself (see
 			// http/parsed-cache.ts). The session cookie stays in the cache identity, as before.
 			// The challenge checks run inside `parse`: a page that throws there is never
@@ -50,7 +78,8 @@ export const thePosterDbProvider: PosterProvider = {
 				},
 				cacheTtlDays: config.httpCacheTtlDays,
 				forceRefresh,
-				retries: 1
+				retries: 1,
+				beforeRequest: thePosterDbSpacing
 			};
 
 			const term = encodeURIComponent(`${item.title} ${item.year ?? ''}`.trim());
@@ -67,12 +96,67 @@ export const thePosterDbProvider: PosterProvider = {
 					return bestThePosterDbResultId(html, want);
 				}
 			});
-			if (!setId) return { sets: [], placeholderOnly: false };
-			return fetchParsed(`${BASE_URL}/posters/${setId}`, {
+			if (!setId) return { sets: [], placeholderOnly: false, incomplete: [] };
+
+			const titleUrl = `${BASE_URL}/posters/${setId}`;
+			const first = await fetchParsed(titleUrl, {
 				...request,
-				parseKey: 'theposterdb-set-assets:v1',
-				parse: parseSetPage
+				parseKey: 'theposterdb-title-page:v2',
+				parse: parseTitlePage
 			});
+			const { sets, placeholderOnly } = first;
+			const incomplete: Scrape['incomplete'] = [];
+			if (!sets.length) return { sets, placeholderOnly, incomplete };
+
+			let reading: Scrape['incomplete'][number] = 'poster';
+			try {
+				let hasNext = first.hasNext;
+				const maxPages = opts?.bulk ? 1 : MAX_PAGES;
+				for (let page = 2; hasNext; page += 1) {
+					if (page > maxPages) {
+						incomplete.push('poster');
+						break;
+					}
+					const next = await fetchParsed(`${titleUrl}?page=${page}`, {
+						...request,
+						parseKey: 'theposterdb-title-page:v2',
+						parse: parseTitlePage
+					});
+					sets.push(...next.sets);
+					hasNext = next.hasNext;
+				}
+
+				reading = 'season';
+				const maxSeasonPages = opts?.bulk ? 1 : MAX_SEASON_PAGES;
+				for (const season of item.type === 'show' ? first.seasons : []) {
+					for (let page = 1; ; page += 1) {
+						const listing = await fetchParsed(
+							`${titleUrl}?season=${season}${page > 1 ? `&page=${page}` : ''}`,
+							{
+								...request,
+								parseKey: `theposterdb-season-page:v1:${season}`,
+								parse: (html) => {
+									assertNotBlocked(html);
+									return {
+										sets: parseThePosterDbSeason(html, season),
+										hasNext: hasNextThePosterDbPage(html)
+									};
+								}
+							}
+						);
+						sets.push(...listing.sets);
+						if (!listing.hasNext) break;
+						if (page >= maxSeasonPages) {
+							if (!incomplete.includes('season')) incomplete.push('season');
+							break;
+						}
+					}
+				}
+			} catch {
+				// Keep the posters already in hand; the list being read is marked incomplete.
+				if (!incomplete.includes(reading)) incomplete.push(reading);
+			}
+			return { sets, placeholderOnly, incomplete };
 		};
 
 		const credentialsConfigured = Boolean(config.thePosterDbUsername && config.thePosterDbPassword);
@@ -130,11 +214,22 @@ export const thePosterDbProvider: PosterProvider = {
 					'ThePosterDB returned poster cards without accessible artwork.'
 				);
 			}
-			return [];
+			return { sets: [], truncatedKinds: [] };
 		}
-		return result.sets;
+		return { sets: withoutRepeats(result.sets), truncatedKinds: result.incomplete };
 	}
 };
+
+/** Drop posters seen on an earlier page: the listing can shift between two requests. */
+function withoutRepeats(sets: ArtworkSet[]): ArtworkSet[] {
+	const seen = new Set<string>();
+	return sets
+		.map((set) => ({
+			...set,
+			candidates: set.candidates.filter(({ url }) => !seen.has(url) && seen.add(url))
+		}))
+		.filter((set) => set.candidates.length > 0);
+}
 
 function assertNotBlocked(html: string): void {
 	if (isCloudflareChallenge(html)) {
@@ -145,9 +240,11 @@ function assertNotBlocked(html: string): void {
 	}
 }
 
-function parseSetPage(html: string): {
-	sets: ReturnType<typeof parseThePosterDbAssets>;
+function parseTitlePage(html: string): {
+	sets: ArtworkSet[];
 	placeholderOnly: boolean;
+	hasNext: boolean;
+	seasons: number[];
 } {
 	assertNotBlocked(html);
 	const sets = parseThePosterDbAssets(html);
@@ -158,5 +255,10 @@ function parseSetPage(html: string): {
 		/<picture\b[^>]*>[\s\S]{0,2000}?<img\b[^>]*class=["'][^"']*\btpdb-poster\b[^"']*["'][^>]*src=["'][^"']*missing_poster\.jpg["'][^>]*>[\s\S]{0,200}?<\/picture>\s*<div\b[^>]*data-poster-id=["']\d+["']/i.test(
 			html
 		);
-	return { sets, placeholderOnly };
+	return {
+		sets,
+		placeholderOnly,
+		hasNext: hasNextThePosterDbPage(html),
+		seasons: parseThePosterDbSeasons(html)
+	};
 }

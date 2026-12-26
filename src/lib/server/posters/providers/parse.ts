@@ -365,6 +365,35 @@ export function parseThePosterDbSet(html: string): ThePosterDbSetPoster[] {
 	return posters;
 }
 
+/** Whether a ThePosterDB listing page links to a following page. */
+export function hasNextThePosterDbPage(html: string): boolean {
+	return /<a\b[^>]*\brel=["']next["']/i.test(html);
+}
+
+/** Seasons a show's page offers in its season filter, Specials (0) included. */
+export function parseThePosterDbSeasons(html: string): number[] {
+	const filter =
+		/<select\b[^>]*\bid="season-filter"[^>]*>([\s\S]*?)<\/select>/.exec(html)?.[1] ?? '';
+	const seasons = [...filter.matchAll(/<option\b[^>]*\bvalue="(\d+)"/g)].map(([, n]) => Number(n));
+	return [...new Set(seasons)];
+}
+
+/**
+ * Season posters from a title page filtered to one season. The season is part of each
+ * image's address, so a page that ignored the filter yields nothing instead of show
+ * covers labelled as season posters.
+ */
+export function parseThePosterDbSeason(html: string, season: number): ArtworkSet[] {
+	return parseThePosterDbAssets(html)
+		.map((set) => ({
+			...set,
+			candidates: set.candidates
+				.filter(({ url }) => url.includes(`/season_${season}/`))
+				.map((candidate) => ({ ...candidate, kind: 'season' as const, season }))
+		}))
+		.filter((set) => set.candidates.length > 0);
+}
+
 /** Extract poster assets (grouped by contributor set) from a ThePosterDB title page. */
 export function parseThePosterDbAssets(html: string): ArtworkSet[] {
 	const seenPosterIds = new Set<string>();

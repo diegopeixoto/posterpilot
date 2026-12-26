@@ -767,6 +767,7 @@ export async function runDiscoverJob(
 		try {
 			await discoverForItem(item, config, {
 				forceRefresh: payload.forceRefresh,
+				bulk: true,
 				providers: options.providers
 			});
 			succeeded++;

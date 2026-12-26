@@ -26,7 +26,7 @@ vi.mock('$lib/server/db', () => ({
 	}
 }));
 
-import { fetchText } from './index';
+import { fetchParsed, fetchText } from './index';
 
 const REJECTED = '<form id="challenge-form" action="/cdn-cgi/challenge-platform/x"></form>';
 
@@ -74,5 +74,25 @@ describe('fetchText cache predicate', () => {
 		});
 		expect(body).toBe('CACHED BODY');
 		expect(fetchSpy).not.toHaveBeenCalled();
+	});
+});
+
+describe('fetchParsed beforeRequest', () => {
+	it('runs before a request that reaches the network, never for a cached answer', async () => {
+		stubFetch('BODY');
+		const beforeRequest = vi.fn(async () => undefined);
+		const request = {
+			cacheTtlDays: 7,
+			parseKey: 'test:v1',
+			parse: (body: string) => body.toLowerCase(),
+			beforeRequest
+		};
+
+		await expect(fetchParsed('https://example.com/page', request)).resolves.toBe('body');
+		expect(beforeRequest).toHaveBeenCalledTimes(1);
+
+		await expect(fetchParsed('https://example.com/page', request)).resolves.toBe('body');
+		expect(beforeRequest).toHaveBeenCalledTimes(1);
+		expect(fetch).toHaveBeenCalledTimes(1);
 	});
 });

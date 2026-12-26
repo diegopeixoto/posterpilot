@@ -52,6 +52,15 @@ cifrada y se reutiliza si vuelves a introducir el usuario, salvo que la
 elimines con el control **Borrar la contraseña guardada** bajo el campo de
 contraseña, que borra el secreto al guardar.
 
+ThePosterDB muestra los pósteres de un título de 24 en 24, primero los más
+descargados. La página de un título lee hasta ocho páginas y, en las series, también
+los pósteres de temporada (incluidos los Especiales), hasta 48 por temporada. Una
+búsqueda de toda la biblioteca lee solo la primera página de cada uno, y las peticiones
+al sitio se separan un segundo. Las imágenes de esas páginas son vistas previas de
+500×750: con una cuenta configurada, al aplicar un póster al servidor multimedia se
+descarga el archivo a tamaño completo y, si esa descarga falla, se usa la vista previa
+y queda un aviso en el registro de eventos.
+
 ![Ajustes de proveedores de PosterPilot con ThePosterDB habilitado y sus campos opcionales de usuario y contraseña](/posterpilot/screenshots/settings-providers.webp)
 
 En **Metadatos y proveedores** puedes ajustar los pesos de proveedor, resolución y
