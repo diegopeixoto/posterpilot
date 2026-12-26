@@ -1786,5 +1786,16 @@
 	"matching_scope": "Applying writes every pick saved for these titles, including backgrounds.",
 	"matching_waiting": "No better match found yet: {count}",
 	"matching_set": "Set {id}",
-	"matching_not_applied": "The posters are picked but not applied yet. Try again here, or apply them later from each title's page."
+	"matching_not_applied": "The posters are picked but not applied yet. Try again here, or apply them later from each title's page.",
+	"settings_discover_new_titles": "Search for covers when a sync finds new titles (nothing is applied)",
+	"jellyfin_hook_title": "Tell PosterPilot about new titles",
+	"jellyfin_hook_hint": "Optional. With Jellyfin's Webhook plugin, a new movie or show is synced within minutes, and its covers are searched for you to review.",
+	"jellyfin_hook_step_add": "In Jellyfin, open Dashboard → Plugins → Webhook and add a Generic Destination with the address below.",
+	"jellyfin_hook_step_types": "Under Notification Type, tick only Item Added. Under Item Type, tick Movies, Series and Seasons.",
+	"jellyfin_hook_step_body": "Tick “Send All Properties”.",
+	"jellyfin_hook_step_header": "Add a Request Header:",
+	"jellyfin_hook_url": "Webhook Url",
+	"jellyfin_hook_copy": "Copy",
+	"jellyfin_hook_copied": "Copied",
+	"jellyfin_hook_secret": "Keep these addresses private. Only Jellyfin has to reach them: with both in the same Docker network, you can replace the start with http://posterpilot:3000 (your container's name). Don't use localhost."
 }

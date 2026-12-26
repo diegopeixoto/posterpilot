@@ -1786,5 +1786,16 @@
 	"matching_scope": "应用时会写入这些作品已保存的所有选择，包括背景。",
 	"matching_waiting": "尚未找到更好的搭配：{count}",
 	"matching_set": "套装 {id}",
-	"matching_not_applied": "海报已选好，但尚未应用。请在此重试，或稍后在各作品页面中应用。"
+	"matching_not_applied": "海报已选好，但尚未应用。请在此重试，或稍后在各作品页面中应用。",
+	"settings_discover_new_titles": "同步发现新作品时搜索封面（不会应用任何图片）",
+	"jellyfin_hook_title": "将新作品通知给 PosterPilot",
+	"jellyfin_hook_hint": "可选。配合 Jellyfin 的 Webhook 插件，新电影或剧集会在几分钟内同步，并搜索封面供你查看。",
+	"jellyfin_hook_step_add": "在 Jellyfin 中打开 控制台 → 插件 → Webhook，用下面的地址添加一个 Generic Destination。",
+	"jellyfin_hook_step_types": "在 Notification Type 中只勾选 Item Added。在 Item Type 中勾选 Movies、Series 和 Seasons。",
+	"jellyfin_hook_step_body": "勾选“Send All Properties”。",
+	"jellyfin_hook_step_header": "添加一个 Request Header：",
+	"jellyfin_hook_url": "Webhook Url",
+	"jellyfin_hook_copy": "复制",
+	"jellyfin_hook_copied": "已复制",
+	"jellyfin_hook_secret": "请勿公开这些地址。只有 Jellyfin 需要访问它们：如果两者在同一个 Docker 网络中，可以把开头换成 http://posterpilot:3000（你的容器名称）。不要使用 localhost。"
 }

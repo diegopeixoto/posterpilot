@@ -24,6 +24,7 @@ import { pruneOperationPlans } from '$lib/server/plans/operation-plan-store';
 import { maintenanceMode } from '$lib/server/maintenance';
 import { maintenanceBlocksRequest } from '$lib/server/maintenance-http';
 import { reconcileThumbCacheDisk } from '$lib/server/posters/thumb-cache';
+import { rememberKnownTitles } from '$lib/server/jobs/new-titles';
 import { getAppearanceState } from '$lib/server/appearance';
 import { formatRequestError } from '$lib/server/db/error-detail';
 
@@ -42,6 +43,12 @@ await materializeLegacyServerInstanceAtBoot();
 // not survive) but could not touch the files; drop any bytes with no index row
 // before requests or recovered jobs can write new entries.
 await reconcileThumbCacheDisk().catch(() => undefined);
+
+// Titles already in the library are not "new"; only ones synced from here on are.
+await rememberKnownTitles(db);
+
+// Titles already in the library are not "new"; only ones synced from here on are.
+await rememberKnownTitles(db);
 
 // Mutation previews are ephemeral and may freeze sensitive configuration. Remove
 // expired plans immediately and consumed plans after a short audit/debug window.

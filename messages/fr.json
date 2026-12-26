@@ -1786,5 +1786,16 @@
 	"matching_scope": "L'application écrit tous les choix enregistrés pour ces titres, y compris les arrière-plans.",
 	"matching_waiting": "Pas encore de meilleur assortiment : {count}",
 	"matching_set": "Set {id}",
-	"matching_not_applied": "Les affiches sont choisies mais pas encore appliquées. Réessayez ici ou appliquez-les plus tard depuis la page de chaque titre."
+	"matching_not_applied": "Les affiches sont choisies mais pas encore appliquées. Réessayez ici ou appliquez-les plus tard depuis la page de chaque titre.",
+	"settings_discover_new_titles": "Rechercher des affiches quand une synchronisation trouve de nouveaux titres (rien n'est appliqué)",
+	"jellyfin_hook_title": "Signaler les nouveaux titres à PosterPilot",
+	"jellyfin_hook_hint": "Facultatif. Avec l'extension Webhook de Jellyfin, un nouveau film ou une nouvelle série est synchronisé en quelques minutes et ses affiches sont recherchées pour que vous les examiniez.",
+	"jellyfin_hook_step_add": "Dans Jellyfin, ouvrez Tableau de bord → Extensions → Webhook et ajoutez une Generic Destination avec l'adresse ci-dessous.",
+	"jellyfin_hook_step_types": "Sous Notification Type, cochez uniquement Item Added. Sous Item Type, cochez Movies, Series et Seasons.",
+	"jellyfin_hook_step_body": "Cochez « Send All Properties ».",
+	"jellyfin_hook_step_header": "Ajoutez un Request Header :",
+	"jellyfin_hook_url": "Webhook Url",
+	"jellyfin_hook_copy": "Copier",
+	"jellyfin_hook_copied": "Copié",
+	"jellyfin_hook_secret": "Gardez ces adresses privées. Seul Jellyfin doit pouvoir les joindre : si les deux sont sur le même réseau Docker, vous pouvez remplacer le début par http://posterpilot:3000 (le nom de votre conteneur). N'utilisez pas localhost."
 }

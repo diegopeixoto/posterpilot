@@ -73,6 +73,7 @@ describe('auth/guard · unauthenticatedOutcome', () => {
 		expect(unauthenticatedOutcome('/api/automation-webhooks/automation-a', '/').action).toBe(
 			'pass'
 		);
+		expect(unauthenticatedOutcome('/api/hooks/jellyfin/abc', '/').action).toBe('pass');
 	});
 
 	it('rejects APIs and sends pages to the login form', () => {

@@ -8,7 +8,9 @@ import { assertUndoPlanPayload } from '$lib/server/artwork-revisions/undo-plan';
 import { canonicalJsonDigest } from '$lib/server/plans/canonical-json';
 import { automationStore } from '$lib/server/automation/runtime';
 import { notifyAutomationEvent } from '$lib/server/automation/scheduler-runtime';
+import { resolveConfig } from '$lib/server/config';
 import { emitProgress } from './events';
+import { searchNewTitles } from './new-titles';
 import {
 	calculateRetryDelayMs,
 	classifyJobFailure,
@@ -567,7 +569,25 @@ async function finish(
 		}
 	}
 	await emit(job.id);
+	await queueNewTitleSearch(job);
 	notifyDrained();
+}
+
+/** After any job: a search that lost out to another job gets its next chance here. */
+async function queueNewTitleSearch(job: JobRow): Promise<void> {
+	const { serverInstanceId } = job;
+	if (!serverInstanceId) return;
+	try {
+		if (!(await resolveConfig()).discoverNewTitles) return;
+		await searchNewTitles(db, serverInstanceId, (itemIds) =>
+			enqueueJobDetailed(
+				{ kind: 'discover', serverInstanceId, itemIds },
+				{ initiator: 'system', trigger: 'new_titles' }
+			)
+		);
+	} catch {
+		// Another job is in the way; the titles stay marked as new until one gets through.
+	}
 }
 
 async function scheduleRetry(

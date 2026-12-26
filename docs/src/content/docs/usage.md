@@ -65,6 +65,13 @@ everything stays available from the Dashboard, and you can turn incremental sync
 off entirely (see
 [Configuration → Performance and tuning](/posterpilot/configuration/#performance-and-tuning)).
 
+### Sync as soon as Jellyfin adds something
+
+With Jellyfin's Webhook plugin, PosterPilot can sync shortly after a movie or show is added.
+**Settings → Server** shows the address and the steps. The plugin must send the request header
+`Content-Type: application/json`, or the message is refused. New titles then have their covers
+searched, ready to review; nothing is applied.
+
 ## Work from the Review inbox
 
 **Review** is the fastest title-by-title workflow. It derives actionable states for
@@ -563,6 +570,13 @@ image file next to the media, the Dashboard says so and links to **Replaced artw
 There you can re-apply every affected title at once, or keep what is showing now.
 Re-applying writes all picks saved for a title. A pick whose link no longer works has to
 be chosen again on the title's page.
+
+### Matching posters
+
+**Collections → Matching posters** lists the franchises and shows where one creator's posters
+would match better than what you have now. Pick a creator, check the previews, and choose
+**Use these posters** to save and apply them. It only knows about posters picked in PosterPilot,
+and applying writes every pick saved for those titles, including backgrounds.
 
 ## Artwork history and undo
 

@@ -1786,5 +1786,16 @@
 	"matching_scope": "適用すると、背景を含め、これらのタイトルに保存されたすべての選択が書き込まれます。",
 	"matching_waiting": "より良い組み合わせが未発見: {count}",
 	"matching_set": "セット {id}",
-	"matching_not_applied": "ポスターは選択されましたが、まだ適用されていません。ここでもう一度試すか、後で各タイトルのページから適用してください。"
+	"matching_not_applied": "ポスターは選択されましたが、まだ適用されていません。ここでもう一度試すか、後で各タイトルのページから適用してください。",
+	"settings_discover_new_titles": "同期で新しいタイトルが見つかったらカバーを検索する（適用はしません）",
+	"jellyfin_hook_title": "新しいタイトルを PosterPilot に通知",
+	"jellyfin_hook_hint": "任意の設定です。Jellyfin の Webhook プラグインを使うと、新しい映画や番組が数分以内に同期され、カバーが検索されて確認できるようになります。",
+	"jellyfin_hook_step_add": "Jellyfin でダッシュボード → プラグイン → Webhook を開き、下のアドレスで Generic Destination を追加します。",
+	"jellyfin_hook_step_types": "Notification Type では Item Added だけを、Item Type では Movies、Series、Seasons を選択します。",
+	"jellyfin_hook_step_body": "「Send All Properties」を選択します。",
+	"jellyfin_hook_step_header": "Request Header を追加します:",
+	"jellyfin_hook_url": "Webhook Url",
+	"jellyfin_hook_copy": "コピー",
+	"jellyfin_hook_copied": "コピーしました",
+	"jellyfin_hook_secret": "これらのアドレスは公開しないでください。接続できる必要があるのは Jellyfin だけです。両方が同じ Docker ネットワークにある場合は、先頭を http://posterpilot:3000（コンテナ名）に置き換えられます。localhost は使わないでください。"
 }

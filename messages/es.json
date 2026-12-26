@@ -1786,5 +1786,16 @@
 	"matching_scope": "Al aplicar se escriben todas las selecciones guardadas de estos títulos, incluidos los fondos.",
 	"matching_waiting": "Aún sin una combinación mejor: {count}",
 	"matching_set": "Set {id}",
-	"matching_not_applied": "Los pósteres están elegidos, pero aún no aplicados. Inténtalo de nuevo aquí o aplícalos más tarde desde la página de cada título."
+	"matching_not_applied": "Los pósteres están elegidos, pero aún no aplicados. Inténtalo de nuevo aquí o aplícalos más tarde desde la página de cada título.",
+	"settings_discover_new_titles": "Buscar carátulas cuando una sincronización encuentre títulos nuevos (no se aplica nada)",
+	"jellyfin_hook_title": "Avisar a PosterPilot de los títulos nuevos",
+	"jellyfin_hook_hint": "Opcional. Con el complemento Webhook de Jellyfin, una película o serie nueva se sincroniza en minutos y sus carátulas quedan listas para revisar.",
+	"jellyfin_hook_step_add": "En Jellyfin, abre Panel → Complementos → Webhook y añade un Generic Destination con la dirección de abajo.",
+	"jellyfin_hook_step_types": "En Notification Type, marca solo Item Added. En Item Type, marca Movies, Series y Seasons.",
+	"jellyfin_hook_step_body": "Marca «Send All Properties».",
+	"jellyfin_hook_step_header": "Añade un Request Header:",
+	"jellyfin_hook_url": "Webhook Url",
+	"jellyfin_hook_copy": "Copiar",
+	"jellyfin_hook_copied": "Copiado",
+	"jellyfin_hook_secret": "Mantén estas direcciones en privado. Solo Jellyfin tiene que acceder a ellas: si ambos están en la misma red de Docker, puedes cambiar el principio por http://posterpilot:3000 (el nombre de tu contenedor). No uses localhost."
 }

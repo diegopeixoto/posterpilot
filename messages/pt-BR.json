@@ -1786,5 +1786,16 @@
 	"matching_scope": "Ao aplicar, todas as escolhas salvas destes títulos são gravadas, incluindo os fundos.",
 	"matching_waiting": "Ainda sem combinação melhor: {count}",
 	"matching_set": "Set {id}",
-	"matching_not_applied": "Os pôsteres foram escolhidos, mas ainda não aplicados. Tente de novo aqui ou aplique depois na página de cada título."
+	"matching_not_applied": "Os pôsteres foram escolhidos, mas ainda não aplicados. Tente de novo aqui ou aplique depois na página de cada título.",
+	"settings_discover_new_titles": "Buscar capas quando uma sincronização encontrar títulos novos (nada é aplicado)",
+	"jellyfin_hook_title": "Avisar o PosterPilot sobre títulos novos",
+	"jellyfin_hook_hint": "Opcional. Com o plugin Webhook do Jellyfin, um filme ou série nova é sincronizado em minutos e suas capas são buscadas para você revisar.",
+	"jellyfin_hook_step_add": "No Jellyfin, abra Painel → Plugins → Webhook e adicione um Generic Destination com o endereço abaixo.",
+	"jellyfin_hook_step_types": "Em Notification Type, marque apenas Item Added. Em Item Type, marque Movies, Series e Seasons.",
+	"jellyfin_hook_step_body": "Marque “Send All Properties”.",
+	"jellyfin_hook_step_header": "Adicione um Request Header:",
+	"jellyfin_hook_url": "Webhook Url",
+	"jellyfin_hook_copy": "Copiar",
+	"jellyfin_hook_copied": "Copiado",
+	"jellyfin_hook_secret": "Mantenha estes endereços em sigilo. Só o Jellyfin precisa alcançá-los: com ambos na mesma rede Docker, você pode trocar o início por http://posterpilot:3000 (o nome do seu contêiner). Não use localhost."
 }

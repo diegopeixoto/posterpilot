@@ -17,10 +17,14 @@ const AUTH_STATE_INDEPENDENT_EXACT = new Set(['/api/health', '/api/ready']);
 const STATIC_EXT =
 	/\.(?:ico|png|jpe?g|svg|webp|gif|css|js|mjs|woff2?|ttf|map|webmanifest|txt|xml)$/i;
 
+// Called by a media server, which has no session; the token in the path is checked instead.
+const TOKEN_PROTECTED_PREFIX = '/api/hooks/';
+
 /** Classify a request path for the auth guard. */
 export function classifyPath(pathname: string): PathClass {
 	if (PUBLIC_EXACT.has(pathname)) return 'public';
 	if (pathname.startsWith('/api/automation-webhooks/')) return 'public';
+	if (pathname.startsWith(TOKEN_PROTECTED_PREFIX)) return 'public';
 	if (pathname.startsWith('/_app/')) return 'public';
 	// Before the file check: `/api/servers/x.js` is still that API, not a file.
 	if (pathname.startsWith('/api/')) return 'api';

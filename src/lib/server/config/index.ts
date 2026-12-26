@@ -104,6 +104,7 @@ export interface AppConfig {
 	applyConcurrency: number;
 	/** Whether the UI pre-selects the top-scored candidate as a suggestion. */
 	suggestPreselect: boolean;
+	discoverNewTitles: boolean;
 	/**
 	 * Whether applying artwork on Jellyfin/Emby sets the item's `LockData`. That
 	 * lock covers the whole item — it also stops metadata refreshes — so it is
@@ -175,6 +176,7 @@ const ENV_MAP: Record<ConfigKey, string> = {
 	eventRetention: 'EVENT_RETENTION',
 	applyConcurrency: 'APPLY_CONCURRENCY',
 	suggestPreselect: 'SUGGEST_PRESELECT',
+	discoverNewTitles: 'DISCOVER_NEW_TITLES',
 	jellyfinItemLock: 'JELLYFIN_ITEM_LOCK',
 	incrementalSync: 'INCREMENTAL_SYNC',
 	thumbCacheTtlDays: 'THUMB_CACHE_TTL_DAYS',
@@ -208,6 +210,7 @@ const DEFAULTS = {
 	eventRetention: 2000,
 	applyConcurrency: 4,
 	suggestPreselect: true,
+	discoverNewTitles: true,
 	jellyfinItemLock: false,
 	incrementalSync: true,
 	thumbCacheTtlDays: 30,
@@ -252,6 +255,7 @@ const WRITABLE_KEYS: ConfigKey[] = [
 	'language',
 	'applyConcurrency',
 	'suggestPreselect',
+	'discoverNewTitles',
 	'jellyfinItemLock',
 	'incrementalSync',
 	'thumbCacheTtlDays',
@@ -378,6 +382,7 @@ export async function resolveConfig(): Promise<AppConfig> {
 		eventRetention: toInt(rawValue('eventRetention', persisted), DEFAULTS.eventRetention),
 		applyConcurrency: toInt(rawValue('applyConcurrency', persisted), DEFAULTS.applyConcurrency),
 		suggestPreselect: toBool(rawValue('suggestPreselect', persisted), DEFAULTS.suggestPreselect),
+		discoverNewTitles: toBool(rawValue('discoverNewTitles', persisted), DEFAULTS.discoverNewTitles),
 		jellyfinItemLock: toBool(rawValue('jellyfinItemLock', persisted), DEFAULTS.jellyfinItemLock),
 		incrementalSync: toBool(rawValue('incrementalSync', persisted), DEFAULTS.incrementalSync),
 		thumbCacheTtlDays: toInt(rawValue('thumbCacheTtlDays', persisted), DEFAULTS.thumbCacheTtlDays),
@@ -797,6 +802,7 @@ export interface PublicConfig {
 	applyConcurrency: number;
 	/** Whether the UI pre-selects the top-scored candidate as a suggestion. */
 	suggestPreselect: boolean;
+	discoverNewTitles: boolean;
 	/**
 	 * Whether applying artwork on Jellyfin/Emby sets the item's `LockData`. That
 	 * lock covers the whole item — it also stops metadata refreshes — so it is
@@ -856,6 +862,7 @@ export async function publicConfig(serverInstanceId?: string): Promise<PublicCon
 		eventRetention: c.eventRetention,
 		applyConcurrency: c.applyConcurrency,
 		suggestPreselect: c.suggestPreselect,
+		discoverNewTitles: c.discoverNewTitles,
 		jellyfinItemLock: c.jellyfinItemLock,
 		incrementalSync: c.incrementalSync,
 		thumbCacheTtlDays: c.thumbCacheTtlDays,

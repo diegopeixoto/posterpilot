@@ -3,6 +3,7 @@
 	import EmbyLogin from '$lib/components/EmbyLogin.svelte';
 	import PlexLogin from '$lib/components/PlexLogin.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import JellyfinHookSettings from './JellyfinHookSettings.svelte';
 	import ServerManager from './ServerManager.svelte';
 
 	type Section = { key: string; title: string; type: string };
@@ -234,3 +235,8 @@
 		</div>
 	{/if}
 </div>
+
+<!-- The address is for Jellyfin's Webhook plugin; other servers have nothing to paste it into. -->
+{#if serverType === 'jellyfin'}
+	<JellyfinHookSettings />
+{/if}
