@@ -14,6 +14,9 @@ import {
 import { REVIEW_STATES, type ReviewState } from './state';
 import { reviewStateExpression } from './state-sql';
 import { buildReviewDashboardSummary } from './dashboard-summary';
+import { chooseStyle, styleTier, type ArtworkStyle } from '$lib/posters/matching-style';
+import { findEquivalentStagedArtworkCandidate } from '$lib/posters/selection-match';
+import { loadFranchiseStyles } from '$lib/server/posters/franchise-styles';
 import { resolveStagedArtworkPreview } from '$lib/server/posters/selection-preview';
 
 export type ReviewAvailability = 'candidates' | 'mediux' | 'none';
@@ -196,7 +199,8 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 	const visibleCandidateCondition = selectedCandidateIds.length
 		? or(eq(posterCandidates.active, true), inArray(posterCandidates.id, selectedCandidateIds))
 		: eq(posterCandidates.active, true);
-	const [candidates, failedSlots] = ids.length
+	const showIds = rows.filter((item) => item.type === 'show').map((item) => item.id);
+	const [candidates, failedSlots, childCandidates, franchiseStyles] = ids.length
 		? await Promise.all([
 				db
 					.select({
@@ -209,6 +213,8 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 						active: posterCandidates.active,
 						setId: posterCandidates.setId,
 						setAuthor: posterCandidates.setAuthor,
+						season: posterCandidates.season,
+						episode: posterCandidates.episode,
 						score: posterCandidates.score,
 						stale: posterCandidates.stale
 					})
@@ -251,9 +257,33 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 									and latest_failed.server_instance_id = ${jobItemOutcomes.serverInstanceId}
 							)`
 						)
-					)
+					),
+				// Seasons and title cards decide which set dresses a whole show best.
+				db
+					.select({
+						id: posterCandidates.id,
+						mediaItemId: posterCandidates.mediaItemId,
+						provider: posterCandidates.provider,
+						setId: posterCandidates.setId,
+						setAuthor: posterCandidates.setAuthor,
+						kind: posterCandidates.kind,
+						season: posterCandidates.season,
+						episode: posterCandidates.episode,
+						score: posterCandidates.score
+					})
+					.from(posterCandidates)
+					.where(
+						and(
+							eq(posterCandidates.serverInstanceId, filter.serverInstanceId),
+							inArray(posterCandidates.mediaItemId, showIds),
+							eq(posterCandidates.active, true),
+							inArray(posterCandidates.kind, ['season', 'title_card'])
+						)
+					),
+				loadFranchiseStyles(db, filter.serverInstanceId, ids)
 			])
-		: [[], []];
+		: [[], [], [], new Map<number, ArtworkStyle[]>()];
+	const childrenByItem = Map.groupBy(childCandidates, (candidate) => candidate.mediaItemId);
 
 	const items = rows.map((item) => {
 		const own = candidates.filter((candidate) => candidate.mediaItemId === item.id);
@@ -264,8 +294,31 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 				(candidate.kind === 'background' && candidate.id === item.selectedBackgroundCandidateId)
 		);
 		const activeOwn = own.filter((candidate) => candidate.active);
+		const posterPick = findEquivalentStagedArtworkCandidate(
+			activeOwn.filter((candidate) => candidate.kind === 'poster'),
+			{
+				url: item.selectedPosterUrl,
+				candidateId: item.selectedPosterCandidateId,
+				provider: item.selectedPosterProvider
+			}
+		);
+		const backgroundPick = findEquivalentStagedArtworkCandidate(
+			activeOwn.filter((candidate) => candidate.kind === 'background'),
+			{
+				url: item.selectedBackgroundUrl,
+				candidateId: item.selectedBackgroundCandidateId,
+				provider: item.selectedBackgroundProvider
+			}
+		);
+		const style = chooseStyle([...activeOwn, ...(childrenByItem.get(item.id) ?? [])], {
+			picked: [posterPick?.id, backgroundPick?.id],
+			franchise: franchiseStyles.get(item.id)
+		});
 		const first = (kind: 'poster' | 'background'): ReviewCandidateSummary | null => {
-			const candidate = activeOwn.find((entry) => entry.kind === kind);
+			// Rows arrive best score first, and the sort is stable.
+			const [candidate] = activeOwn
+				.filter((entry) => entry.kind === kind)
+				.sort((a, b) => styleTier(a, style) - styleTier(b, style));
 			return candidate
 				? {
 						id: candidate.id,
