@@ -16,6 +16,7 @@ import { reviewStateExpression } from './state-sql';
 import { buildReviewDashboardSummary } from './dashboard-summary';
 import { chooseStyle, styleTier, type ArtworkStyle } from '$lib/posters/matching-style';
 import { findEquivalentStagedArtworkCandidate } from '$lib/posters/selection-match';
+import { getFavouriteCreatorNames } from '$lib/server/posters/favourite-creators';
 import { loadFranchiseStyles } from '$lib/server/posters/franchise-styles';
 import { resolveStagedArtworkPreview } from '$lib/server/posters/selection-preview';
 
@@ -199,6 +200,7 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 	const visibleCandidateCondition = selectedCandidateIds.length
 		? or(eq(posterCandidates.active, true), inArray(posterCandidates.id, selectedCandidateIds))
 		: eq(posterCandidates.active, true);
+	const favourites = await getFavouriteCreatorNames(db);
 	const showIds = rows.filter((item) => item.type === 'show').map((item) => item.id);
 	const [candidates, failedSlots, childCandidates, franchiseStyles] = ids.length
 		? await Promise.all([
@@ -280,7 +282,7 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 							inArray(posterCandidates.kind, ['season', 'title_card'])
 						)
 					),
-				loadFranchiseStyles(db, filter.serverInstanceId, ids)
+				loadFranchiseStyles(db, filter.serverInstanceId, ids, favourites)
 			])
 		: [[], [], [], new Map<number, ArtworkStyle[]>()];
 	const childrenByItem = Map.groupBy(childCandidates, (candidate) => candidate.mediaItemId);
@@ -312,7 +314,8 @@ export async function queryReviewInbox(filter: ReviewFilter, page: ReviewPageOpt
 		);
 		const style = chooseStyle([...activeOwn, ...(childrenByItem.get(item.id) ?? [])], {
 			picked: [posterPick?.id, backgroundPick?.id],
-			franchise: franchiseStyles.get(item.id)
+			franchise: franchiseStyles.get(item.id),
+			favourites
 		});
 		const first = (kind: 'poster' | 'background'): ReviewCandidateSummary | null => {
 			// Rows arrive best score first, and the sort is stable.

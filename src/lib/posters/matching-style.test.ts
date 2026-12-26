@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	chooseStyle,
+	creatorName,
 	rankFranchiseStyles,
 	styleOf,
 	styleTier,
@@ -93,6 +94,39 @@ describe('rankFranchiseStyles', () => {
 		expect(styles[0]).toEqual(styleOf(narrow[0]));
 		expect(rankFranchiseStyles([single, ...wide], new Set([single.id]))[0]).toEqual(
 			styleOf(single)
+		);
+	});
+});
+
+describe('favourite creators', () => {
+	const favourites = new Set([creatorName(' ANA ')]);
+
+	it('suggests a favourite over a bigger set, but never over an own pick or the franchise', () => {
+		const ana = art('Ana', '1', { score: 1 });
+		const other = art('Other', '2', { score: 5 });
+		const candidates = [ana, other, art('Other', '2', { kind: 'season', season: 1 })];
+		expect(chooseStyle(candidates, { favourites })).toEqual(styleOf(ana));
+		expect(chooseStyle(candidates, { favourites, picked: [other.id] })).toEqual(styleOf(other));
+		expect(chooseStyle(candidates, { favourites, franchise: [styleOf(other)!] })).toEqual(
+			styleOf(other)
+		);
+	});
+
+	it('ignores a favourite who offers no poster for the title', () => {
+		const background = art('Ana', '1', { kind: 'background' });
+		const poster = art('Other', '2');
+		expect(chooseStyle([background, poster], { favourites })).toEqual(styleOf(poster));
+	});
+
+	it('leads a franchise only when it covers at least half of it', () => {
+		const wide = [1, 2, 3, 4].map((mediaItemId) => art('Wide', '1', { mediaItemId }));
+		const half = [1, 2].map((mediaItemId) => art('Ana', '2', { mediaItemId }));
+		expect(rankFranchiseStyles([...wide, ...half], new Set(), favourites)[0]).toEqual(
+			styleOf(half[0])
+		);
+		const longer = [...wide, art('Wide', '1', { mediaItemId: 5 })];
+		expect(rankFranchiseStyles([...longer, ...half], new Set(), favourites)[0]).toEqual(
+			styleOf(wide[0])
 		);
 	});
 });

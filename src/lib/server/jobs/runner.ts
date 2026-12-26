@@ -474,7 +474,8 @@ async function persistApplyOutcomes(
 					targetId: operation.targetId,
 					verification: operation.verification ?? null,
 					observedFingerprint: operation.observedFingerprint ?? null,
-					artworkVersion: operation.artworkVersion ?? null
+					artworkVersion: operation.artworkVersion ?? null,
+					...(operation.previewOnly ? { previewOnly: true } : {})
 				},
 				errorCode: operation.errorCode ?? classified?.code,
 				error: operation.error

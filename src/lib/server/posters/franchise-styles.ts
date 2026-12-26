@@ -23,7 +23,8 @@ type Database = LibSQLDatabase<typeof schema>;
 export async function loadFranchiseStyles(
 	database: Database,
 	serverInstanceId: string,
-	itemIds: readonly number[]
+	itemIds: readonly number[],
+	favourites: ReadonlySet<string>
 ): Promise<Map<number, ArtworkStyle[]>> {
 	const styles = new Map<number, ArtworkStyle[]>();
 	if (itemIds.length === 0) return styles;
@@ -109,7 +110,8 @@ export async function loadFranchiseStyles(
 		}
 		const ranked = rankFranchiseStyles(
 			group.flatMap((member) => byItem.get(member.mediaItemId) ?? []),
-			picked
+			picked,
+			favourites
 		);
 		for (const { mediaItemId } of group) {
 			if (wanted.has(mediaItemId)) styles.set(mediaItemId, ranked);

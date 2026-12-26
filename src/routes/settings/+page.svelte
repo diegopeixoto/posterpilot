@@ -10,6 +10,7 @@
 	import BackupRestoreSettings from '$lib/components/settings/BackupRestoreSettings.svelte';
 	import DiagnosticsSettings from '$lib/components/settings/DiagnosticsSettings.svelte';
 	import LanguageSettings from '$lib/components/settings/LanguageSettings.svelte';
+	import FavouriteCreatorsSettings from '$lib/components/settings/FavouriteCreatorsSettings.svelte';
 	import ProviderSettings from '$lib/components/settings/ProviderSettings.svelte';
 	import SecuritySettings from '$lib/components/settings/SecuritySettings.svelte';
 	import ServerSettings from '$lib/components/settings/ServerSettings.svelte';
@@ -444,6 +445,7 @@
 			bind:thePosterDbPassword
 			bind:thePosterDbPasswordClear
 		/>
+		<FavouriteCreatorsSettings />
 	{:else if tab === 'advanced'}
 		<AdvancedSettings
 			servers={data.servers}

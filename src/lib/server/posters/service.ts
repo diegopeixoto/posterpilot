@@ -19,6 +19,7 @@ import { PROVIDERS } from './providers';
 import { providerAvailability } from './providers/availability';
 import { providerDiscovery } from './providers/types';
 import { ProviderScrapeError } from './providers/scrape-error';
+import { getFavouriteCreatorNames } from './favourite-creators';
 import { loadFranchiseStyles } from './franchise-styles';
 import { scorePoster } from './score';
 import { getScoreWeights } from './score-weights';
@@ -296,7 +297,8 @@ export async function autoSelectArtwork(
 		inputs.weights ? Promise.resolve(inputs.weights) : getScoreWeights()
 	]);
 	if (!item) return selectAutomaticArtwork(rows, { ...inputs, weights });
-	const franchises = await loadFranchiseStyles(db, item.serverInstanceId, [itemId]);
+	const favourites = await getFavouriteCreatorNames(db);
+	const franchises = await loadFranchiseStyles(db, item.serverInstanceId, [itemId], favourites);
 	const poster = findEquivalentStagedArtworkCandidate(
 		rows.filter((row) => row.kind === 'poster'),
 		{
@@ -315,7 +317,8 @@ export async function autoSelectArtwork(
 	);
 	const style = chooseStyle(rows, {
 		picked: [poster?.id, background?.id, ...children.map((child) => child.candidateId)],
-		franchise: franchises.get(itemId)
+		franchise: franchises.get(itemId),
+		favourites
 	});
 	return selectAutomaticArtwork(rows, { ...inputs, weights, style });
 }

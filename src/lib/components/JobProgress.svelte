@@ -36,6 +36,7 @@
 			retryableFailedCount: 0,
 			failures: [],
 			hiddenFailureCount: 0,
+			previewOnlyCount: 0,
 			createdAt: now,
 			startedAt: null,
 			finishedAt: null,
@@ -102,6 +103,7 @@
 		done &&
 			(progress.error !== null ||
 				progress.failureCount > 0 ||
+				progress.previewOnlyCount > 0 ||
 				Object.values(progress.resultSummary).some((count) => count > 0))
 	);
 

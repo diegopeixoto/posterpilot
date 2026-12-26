@@ -50,6 +50,8 @@ export interface PublicJobProgress {
 	retryableFailedCount: number;
 	failures: PublicJobFailure[];
 	hiddenFailureCount: number;
+	/** Images applied from a small preview because the full-size file was unavailable. */
+	previewOnlyCount: number;
 	createdAt: Date | string;
 	startedAt: Date | string | null;
 	finishedAt: Date | string | null;

@@ -155,6 +155,9 @@ export function buildPublicJobProgress(
 		retryableFailedCount: failed.filter((outcome) => outcome.retryable).length,
 		failures,
 		hiddenFailureCount: Math.max(0, failed.length - failures.length),
+		previewOnlyCount: outcomes.filter(
+			(outcome) => outcome.status === 'success' && outcome.result?.previewOnly === true
+		).length,
 		createdAt: row.createdAt,
 		startedAt: row.startedAt,
 		finishedAt: row.finishedAt,

@@ -16,6 +16,8 @@ export interface ApplyOperationExecutionResult {
 	errorCode?: string;
 	observedFingerprint?: string | null;
 	artworkVersion?: number;
+	/** Only the provider's small preview could be applied, not the full-size file. */
+	previewOnly?: true;
 	error?: string;
 }
 

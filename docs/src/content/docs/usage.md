@@ -262,8 +262,17 @@ shows), genres, and overview, plus the top-billed cast.
   results instead of the copy cached for `HTTP_CACHE_TTL_DAYS`. The fresh run
   replaces that provider's stored candidates; every other provider's candidates
   are left untouched.
-- When **suggested artwork** is enabled, the highest-scored candidate for each slot
-  is clearly marked for an explicit stage/accept action; it is not silently saved.
+- When **suggested artwork** is enabled, one candidate for each slot is suggested, and
+  suggestions **match each other**. PosterPilot follows one creator's set, chosen in
+  this order: artwork you already picked for the title; the style its movie franchise
+  shares, starting with one you picked for another film in it; then the set covering
+  most of the title's posters, seasons, title cards, and background. A slot that style
+  does not cover falls back to the highest-scored candidate.
+- Star a creator next to their set, or in **Settings → Metadata & providers**, to make them a
+  **favourite**. Suggestions then use their set first, after your own picks and unless it
+  would break up a franchise: there a favourite leads only when they cover at least half
+  of it.
+- Each suggestion is clearly marked for an explicit stage/accept action; it is not silently saved.
   Candidates are scored on provider quality, resolution, and aspect-fit; tune the
   weights — or turn the pre-selection off — in Settings (see
   [Configuration → Performance and tuning](/posterpilot/configuration/#performance-and-tuning)).
@@ -546,6 +555,14 @@ Two consequences follow from that design, and both are intentional:
   match, and it never marks anything reviewed. Where you are in your queue is your
   statement; what is true at a destination is PosterPilot's — and one must not edit
   the other.
+
+### Replaced artwork
+
+When the media server shows something other than what you applied, usually because of an older
+image file next to the media, the Dashboard says so and links to **Replaced artwork**.
+There you can re-apply every affected title at once, or keep what is showing now.
+Re-applying writes all picks saved for a title. A pick whose link no longer works has to
+be chosen again on the title's page.
 
 ## Artwork history and undo
 

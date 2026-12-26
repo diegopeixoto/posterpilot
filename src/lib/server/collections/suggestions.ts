@@ -1,3 +1,4 @@
+import { creatorName } from '$lib/posters/matching-style';
 import { scorePoster, type ScoreWeights } from '$lib/server/posters/score';
 
 export type CollectionSuggestionKind = 'poster' | 'background';
@@ -60,6 +61,8 @@ export interface BuildCollectionSuggestionsInput {
 	candidates: CollectionSuggestionCandidateInput[];
 	weights: ScoreWeights;
 	providerPriority: readonly string[];
+	/** Favourite creators, as compared by `creatorName`. */
+	favouriteCreators?: ReadonlySet<string>;
 }
 
 interface FamilyIdentity {
@@ -294,8 +297,17 @@ export function buildCollectionSuggestions(
 		}
 	}
 
+	// A favourite leads only when it covers at least half of the collection, so one with a
+	// film or two does not hide the set that dresses the whole series.
+	const favourite = (suggestion: CollectionFamilySuggestion) =>
+		Number(
+			suggestion.setAuthor !== null &&
+				input.favouriteCreators?.has(creatorName(suggestion.setAuthor)) === true &&
+				suggestion.coveredMemberIds.length * 2 >= memberIds.length
+		);
 	return [...deduplicated.values()].sort(
 		(left, right) =>
+			favourite(right) - favourite(left) ||
 			right.coveredMemberIds.length - left.coveredMemberIds.length ||
 			right.coveredSlots - left.coveredSlots ||
 			right.averageScore - left.averageScore ||

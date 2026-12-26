@@ -666,6 +666,45 @@ describe('ArtworkApplyCoordinator', () => {
 		}
 	);
 
+	it.each([
+		{ original: null, previewOnly: true },
+		{ original: { bytes: bytes('full size'), contentType: 'image/jpeg' }, previewOnly: undefined }
+	])(
+		'says when only the ThePosterDB preview could be applied: $previewOnly',
+		async ({ original, previewOnly }) => {
+			const planned = operation({
+				id: `preview-${previewOnly}`,
+				url: 'https://images.theposterdb.com/prod/public/images/posters/a.webp'
+			});
+			planned.selection.provider = 'theposterdb';
+			const beforeArtwork = artwork('before preview', 'before-preview');
+			planned.current.fingerprint = sha256Bytes(beforeArtwork.data);
+			vi.stubGlobal(
+				'fetch',
+				vi.fn(
+					async () => new Response(bytes('preview'), { headers: { 'content-type': 'image/webp' } })
+				)
+			);
+			try {
+				const subject = createArtworkApplyCoordinator({
+					snapshots,
+					ledger,
+					kometaAssetsDirectory: kometaDirectory,
+					planId: 'plan-global',
+					clock: () => NOW,
+					fetchOriginalArtwork: async () => original
+				});
+				const server = serverReader(beforeArtwork, artwork('after preview', 'after-preview'));
+				await subject.prepareOperation(planned, { server });
+				const result = await subject.recordOutcome(planned, successfulWrite(planned), { server });
+				expect(result).toMatchObject({ status: 'success' });
+				expect(result?.previewOnly).toBe(previewOnly);
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		}
+	);
+
 	it('uses a safe JPEG content type for the legacy ArrayBuffer preflight seam', async () => {
 		const expectedBytes = bytes('legacy seam bytes');
 		const subject = coordinator(async () => expectedBytes);
