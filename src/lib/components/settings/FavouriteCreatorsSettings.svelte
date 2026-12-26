@@ -24,7 +24,7 @@
 	});
 </script>
 
-{#snippet creator(name: string, favourite: boolean, titles?: number)}
+{#snippet creator(name: string, favourite: boolean, titles: number | undefined)}
 	<li class="flex items-center gap-1 rounded-control border border-border py-0.5 pr-3 pl-1">
 		<FavouriteCreatorButton {name} {favourite} onChange={(next) => (favourites = next)} />
 		<span class="text-sm">{name}</span>
@@ -42,7 +42,7 @@
 	{:else if loaded}
 		{#if favourites.length}
 			<ul class="mt-3 flex flex-wrap gap-2">
-				{#each favourites as name (name)}{@render creator(name, true)}{/each}
+				{#each favourites as name (name)}{@render creator(name, true, undefined)}{/each}
 			</ul>
 		{:else}
 			<p class="mt-3 text-sm text-text-muted">{m.favourites_empty()}</p>
