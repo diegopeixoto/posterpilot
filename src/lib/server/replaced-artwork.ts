@@ -9,6 +9,7 @@ import {
 	posterCandidates,
 	settings
 } from '$lib/server/db/schema';
+import { jellyfinPickCheck } from '$lib/server/jellyfin-picker/picks';
 import { isRetiredArtworkUrl } from '$lib/posters/retired-links';
 import { findEquivalentStagedArtworkCandidate } from '$lib/posters/selection-match';
 
@@ -111,9 +112,10 @@ export async function listReplacedArtwork(
 			),
 		database.select().from(childSelections).where(inArray(childSelections.mediaItemId, itemIds))
 	]);
+	const pickedInJellyfin = await jellyfinPickCheck(database);
 	const candidatesByItem = Map.groupBy(candidates, (candidate) => candidate.mediaItemId);
 
-	return visible.map((slot) => {
+	return visible.flatMap((slot) => {
 		const child = children.find(
 			(row) =>
 				row.mediaItemId === slot.mediaItemId &&
@@ -135,6 +137,8 @@ export async function listReplacedArtwork(
 							candidateId: slot.posterCandidateId,
 							provider: slot.posterProvider
 						};
+		// Changing it from Jellyfin's own picker is a choice, not something to warn about.
+		if (pickedInJellyfin(slot, pick.url, slot.appliedAt)) return [];
 		const linkProblem = !pick.url
 			? 'no_pick'
 			: isRetiredArtworkUrl(pick.url)
