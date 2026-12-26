@@ -95,9 +95,9 @@
 			},
 			{
 				state: 'staged',
-				label: m.review_state_staged(),
+				label: m.staged_title(),
 				hint: m.dashboard_action_staged(),
-				count: data.review.counts.staged,
+				count: data.stagedIds.length,
 				tone: 'accent'
 			},
 			{
@@ -277,7 +277,7 @@
 		<div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
 			{#each nextActions as action (action.state)}
 				<a
-					href={reviewUrl({ state: action.state })}
+					href={action.state === 'staged' ? '/staged' : reviewUrl({ state: action.state })}
 					class="surface group p-4 transition hover:-translate-y-0.5 hover:border-border-hover motion-reduce:transform-none {action.tone ===
 					'danger'
 						? 'border-red-900/60'

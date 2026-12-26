@@ -107,7 +107,7 @@ describe('selectAutomaticArtwork', () => {
 
 	it('reports no language decision at all when no preference is configured', () => {
 		const result = selectAutomaticArtwork([
-			candidate(1, { language: 'de', languageProvenance: 'tagged' }),
+			candidate(1, { language: 'de', languageProvenance: 'tagged', width: 500, height: 750 }),
 			candidate(2, { language: 'en', languageProvenance: 'tagged', width: 2000, height: 3000 })
 		]);
 
@@ -184,7 +184,7 @@ describe('selectAutomaticArtwork language policy', () => {
 
 	it('falls back to a foreign candidate only when the preferred tier is empty', () => {
 		const foreign = [
-			candidate(1, { language: 'ja', languageProvenance: 'tagged' }),
+			candidate(1, { language: 'ja', languageProvenance: 'tagged', width: 500, height: 750 }),
 			candidate(2, { language: 'de', languageProvenance: 'tagged', width: 2000, height: 3000 })
 		];
 		const withPreferred = selectAutomaticArtwork(

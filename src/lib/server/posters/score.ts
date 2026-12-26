@@ -159,10 +159,11 @@ export function parseProviderPriority(value: unknown): ArtworkProviderId[] | nul
 }
 
 /**
- * Pixel area (width x height) at which the resolution term saturates to 1. Chosen as
- * a high-res 2000x3000 poster — anything at or above this is treated as "full marks".
+ * Pixel area at which the resolution term saturates to 1. Posters are shown small, so
+ * 1000x1500 is plenty and anything larger must not outrank a better-loved source.
  */
-const RESOLUTION_SATURATION_AREA = 2000 * 3000;
+const POSTER_SATURATION_AREA = 1000 * 1500;
+const LANDSCAPE_SATURATION_AREA = 2000 * 3000;
 
 /** Ideal aspect ratio (width / height) per candidate kind. */
 const IDEAL_ASPECT: Record<string, number> = {
@@ -189,15 +190,14 @@ function clamp01(n: number): number {
  * - **Provider term:** `weights.providerWeights[provider] ?? 0`. Unknown providers
  *   contribute nothing.
  * - **Resolution term:** a normalized 0..1 score that rises with pixel area and
- *   saturates at {@link RESOLUTION_SATURATION_AREA}, multiplied by `resolutionWeight`.
- *   Contributes 0 when dimensions are unknown.
+ *   saturates at an area that suits the kind, multiplied by `resolutionWeight`.
  * - **Aspect term:** how close the candidate's aspect ratio is to the ideal for its
  *   kind, expressed as `1 - clampedRelativeError`, multiplied by `aspectWeight`.
- *   Contributes 0 when dimensions are unknown or the kind has no defined ideal.
+ *   Contributes 0 when the kind has no defined ideal.
  *
- * Missing/invalid dimensions (null, zero or negative) degrade gracefully: the
- * resolution and aspect terms become 0 and only the provider term applies. The result
- * is always a finite number (never NaN).
+ * Unknown dimensions (null, zero or negative) earn both terms in full. ThePosterDB never
+ * reports sizes, so treating "unknown" as "tiny" ranked all of it below any TMDB image.
+ * The result is always a finite number (never NaN).
  */
 export function scorePoster(
 	candidate: { provider: string; width: number | null; height: number | null; kind: string },
@@ -208,13 +208,14 @@ export function scorePoster(
 	const { width, height, kind } = candidate;
 	const hasDims = width != null && height != null && width > 0 && height > 0;
 
-	let resolutionTerm = 0;
-	let aspectTerm = 0;
+	let resolutionTerm = weights.resolutionWeight;
+	let aspectTerm = IDEAL_ASPECT[kind] == null ? 0 : weights.aspectWeight;
 
 	if (hasDims) {
 		// Resolution: normalized pixel area, capped at the saturation point.
-		const area = width * height;
-		resolutionTerm = clamp01(area / RESOLUTION_SATURATION_AREA) * weights.resolutionWeight;
+		const portrait = kind === 'poster' || kind === 'season';
+		const saturation = portrait ? POSTER_SATURATION_AREA : LANDSCAPE_SATURATION_AREA;
+		resolutionTerm = clamp01((width * height) / saturation) * weights.resolutionWeight;
 
 		// Aspect: closeness of width/height to the ideal for this kind.
 		const ideal = IDEAL_ASPECT[kind];

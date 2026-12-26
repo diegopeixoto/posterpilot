@@ -1,4 +1,5 @@
 import type { PageServerLoad } from './$types';
+import { resolveConfig } from '$lib/server/config';
 import { getActiveServerInstance } from '$lib/server/server-instances';
 import {
 	createReviewContext,
@@ -70,6 +71,7 @@ export const load: PageServerLoad = async ({ url }) => {
 			coverage,
 			items: [],
 			total: 0,
+			showSuggestions: false,
 			counts: Object.fromEntries(REVIEW_STATE_VALUES.map((state) => [state, 0])) as Record<
 				ReviewState,
 				number
@@ -87,15 +89,17 @@ export const load: PageServerLoad = async ({ url }) => {
 	// Both calls are reads: rendering coverage must never advance `reviewedAt`,
 	// because a destination being reconciled is not the user finishing a review.
 	const query = { ...filter, coverage };
-	const [result, views, orderedIds] = await Promise.all([
+	const [result, views, orderedIds, { suggestPreselect }] = await Promise.all([
 		queryReviewInbox(query, { limit: REVIEW_PAGE_SIZE, offset: filter.offset }),
 		listReviewViews(serverId),
-		listReviewItemIds(query)
+		listReviewItemIds(query),
+		resolveConfig()
 	]);
 	return {
 		filter,
 		coverage,
 		...result,
+		showSuggestions: suggestPreselect,
 		scopes,
 		views,
 		activeView,

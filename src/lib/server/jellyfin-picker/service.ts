@@ -1,5 +1,5 @@
 import { and, eq, isNull } from 'drizzle-orm';
-import { chooseStyle } from '$lib/posters/matching-style';
+import { shortlistPosters, suggestedStyle } from '$lib/posters/shortlist';
 import { isRetiredArtworkUrl } from '$lib/posters/retired-links';
 import { findEquivalentStagedArtworkCandidate } from '$lib/posters/selection-match';
 import { preflightServerArtwork } from '$lib/server/artwork-revisions/apply-coordinator';
@@ -7,7 +7,7 @@ import { resolveConfig } from '$lib/server/config';
 import { db } from '$lib/server/db';
 import { mediaItems, posterCandidates, type MediaItem } from '$lib/server/db/schema';
 import { logEvent } from '$lib/server/events';
-import { getFavouriteCreatorNames } from '$lib/server/posters/favourite-creators';
+import { loadTaste } from '$lib/server/posters/taste';
 import { loadFranchiseStyles } from '$lib/server/posters/franchise-styles';
 import { fetchThePosterDbOriginal } from '$lib/server/posters/providers/theposterdb-original';
 import { discoverForItem, selectCandidate, selectChild } from '$lib/server/posters/service';
@@ -75,11 +75,11 @@ export async function listPickerImages(
 		.limit(1);
 	if (!item?.resolved) return [];
 	await ensureSearched(item);
-	const [candidates, favourites] = await Promise.all([
+	const [candidates, taste] = await Promise.all([
 		activeCandidates(item.id),
-		getFavouriteCreatorNames(db)
+		loadTaste(db, server.id)
 	]);
-	const franchises = await loadFranchiseStyles(db, server.id, [item.id], favourites);
+	const franchises = await loadFranchiseStyles(db, server.id, [item.id], taste);
 	// Every search gives candidates new ids, so the saved id alone may point nowhere.
 	const picked = findEquivalentStagedArtworkCandidate(
 		candidates.filter(({ kind }) => kind === 'poster'),
@@ -89,12 +89,17 @@ export async function listPickerImages(
 			provider: item.selectedPosterProvider
 		}
 	);
-	const style = chooseStyle(candidates, {
-		picked: [picked?.id],
-		franchise: franchises.get(item.id),
-		favourites
+	const shortlist = shortlistPosters(candidates, item.id, {
+		...taste,
+		franchise: franchises.get(item.id)
 	});
-	return pickerImages(candidates, slot, style, favourites);
+	return pickerImages(
+		candidates,
+		slot,
+		suggestedStyle(candidates, [picked?.id], shortlist),
+		taste.favourites,
+		shortlist.map(({ candidate }) => candidate.id)
+	);
 }
 
 export async function findPickerCandidate(id: number) {

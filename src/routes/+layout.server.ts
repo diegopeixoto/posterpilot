@@ -1,5 +1,7 @@
 import type { LayoutServerLoad } from './$types';
 import { resolveConfig } from '$lib/server/config';
+import { db } from '$lib/server/db';
+import { listStagedTitles } from '$lib/server/staged-picks';
 import { activeJobCount } from '$lib/server/queries';
 import { listManagedServers } from '$lib/server/server-instances';
 import { SUPPORTED_LOCALES, LOCALE_NAMES } from '$lib/i18n/resolve';
@@ -8,7 +10,8 @@ import { version } from '$lib/version';
 import { getTmdbRepairState } from '$lib/server/tmdb/repair';
 import { getAppearanceState } from '$lib/server/appearance';
 
-export const load: LayoutServerLoad = async ({ locals }) => {
+export const load: LayoutServerLoad = async ({ locals, depends }) => {
+	depends('app:staged');
 	const [config, serverManagement, appearance] = await Promise.all([
 		resolveConfig(),
 		listManagedServers(),
@@ -16,17 +19,20 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		// back to a read of our own for any request that skipped the hook.
 		locals.appearance ?? getAppearanceState()
 	]);
-	const [activeJobs, tmdbRepair] = serverManagement.activeServerId
+	const [activeJobs, tmdbRepair, staged] = serverManagement.activeServerId
 		? await Promise.all([
 				activeJobCount(serverManagement.activeServerId),
-				getTmdbRepairState(serverManagement.activeServerId)
+				getTmdbRepairState(serverManagement.activeServerId),
+				listStagedTitles(db, serverManagement.activeServerId)
 			])
-		: [0, { pendingCount: 0, job: null }];
+		: [0, { pendingCount: 0, job: null }, []];
 	const selectableServers = serverManagement.servers.filter(
 		(server) => server.enabled && !server.disconnectedAt
 	);
 	return {
 		activeJobs,
+		/** Titles with picks that have not been applied yet. */
+		stagedIds: staged.map((title) => title.mediaItemId),
 		tmdbRepair,
 		version,
 		// A staged restore put the app in maintenance mode: writes are rejected until

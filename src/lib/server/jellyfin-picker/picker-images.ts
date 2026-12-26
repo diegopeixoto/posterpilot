@@ -33,14 +33,18 @@ function plainText(value: string): string {
 
 /**
  * What Jellyfin's image picker offers for one title, season or episode, best first: the
- * style its franchise or own picks follow, then favourite creators, then by score.
+ * style its franchise or own picks follow, then the shortlist, then favourite creators.
  */
 export function pickerImages(
 	candidates: readonly PickerCandidate[],
 	slot: { season: number | null; episode: number | null },
 	style: ArtworkStyle | null,
-	favourites: ReadonlySet<string>
+	favourites: ReadonlySet<string>,
+	/** Shortlisted posters, best first. */
+	shortlist: readonly number[] = []
 ): PickerImage[] {
+	const place = new Map(shortlist.map((id, index) => [id, index]));
+	const placeOf = ({ id }: PickerCandidate) => place.get(id) ?? shortlist.length;
 	const kinds =
 		slot.season === null
 			? ['poster', 'background']
@@ -59,6 +63,7 @@ export function pickerImages(
 		.sort(
 			(a, b) =>
 				styleTier(a, style) - styleTier(b, style) ||
+				placeOf(a) - placeOf(b) ||
 				Number(isFavourite(b)) - Number(isFavourite(a)) ||
 				(b.score ?? 0) - (a.score ?? 0) ||
 				a.id - b.id

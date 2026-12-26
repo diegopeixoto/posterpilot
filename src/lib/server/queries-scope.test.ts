@@ -592,7 +592,6 @@ describe('server-scoped queries', () => {
 			.from(posterCandidates)
 			.where(eq(posterCandidates.mediaItemId, itemA));
 		const ownTmdb = ownCandidates.find((candidate) => candidate.provider === 'tmdb')!;
-		const activeFallback = ownCandidates.find((candidate) => candidate.provider === 'fanarttv')!;
 		const [otherItem] = await db
 			.insert(mediaItems)
 			.values({
@@ -636,7 +635,9 @@ describe('server-scoped queries', () => {
 				.where(eq(mediaItems.id, itemA));
 			await expect(reviewEntry()).resolves.toMatchObject({
 				item: { selectedPosterPreviewUrl: ownTmdb.previewUrl },
-				suggestion: { poster: { id: activeFallback.id } }
+				// Uncredited artwork gives no reason to suggest it.
+				suggestion: { poster: null },
+				shortlist: []
 			});
 
 			await db
@@ -645,7 +646,9 @@ describe('server-scoped queries', () => {
 				.where(eq(mediaItems.id, itemA));
 			await expect(reviewEntry()).resolves.toMatchObject({
 				item: { selectedPosterPreviewUrl: ownTmdb.url },
-				suggestion: { poster: { id: activeFallback.id } }
+				// Uncredited artwork gives no reason to suggest it.
+				suggestion: { poster: null },
+				shortlist: []
 			});
 
 			for (const candidateId of [crossItemCandidate.id, 999_999]) {

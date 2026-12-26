@@ -26,6 +26,14 @@ export interface ArtworkStyle {
 	set: string;
 }
 
+export interface FranchiseStyle extends ArtworkStyle {
+	/** Titles that already use this creator's posters. */
+	pickedFor: number[];
+	/** Titles of the franchise this creator has a poster for, out of `of`. */
+	titles: number;
+	of: number;
+}
+
 /** Set ids that only name the provider and say nothing about how artwork looks. */
 const GENERIC_SET_IDS = new Set(['tmdb', 'fanarttv', 'theposterdb', 'unknown', 'default']);
 /** Styles worth remembering per franchise; later ones cover hardly any titles. */
@@ -42,6 +50,9 @@ function isFavourite(
 ): boolean {
 	return Boolean(candidate.setAuthor && favourites?.has(creatorName(candidate.setAuthor)));
 }
+
+/** Picking a creator for this many titles puts them on a par with a favourite. */
+const REGULAR_CREATOR_TITLES = 3;
 
 /** The style of one candidate, or null when nothing ties it to other artwork. */
 export function styleOf(
@@ -120,7 +131,7 @@ function groupByStyle<T extends StyleCandidate>(
 }
 
 /** The creator, and their set, that dresses the largest share of a single title. */
-function titleStyle(candidates: readonly StyleCandidate[]): ArtworkStyle | null {
+export function titleStyle(candidates: readonly StyleCandidate[]): ArtworkStyle | null {
 	const available = new Map<StyleCandidate['kind'], number>();
 	for (const { kind } of bestPerSlot(candidates)) {
 		available.set(kind, (available.get(kind) ?? 0) + 1);
@@ -152,15 +163,21 @@ function titleStyle(candidates: readonly StyleCandidate[]): ArtworkStyle | null 
 /**
  * Styles that span a franchise, best first: those already picked for one of its titles,
  * then favourite creators covering at least half of it, then those covering the most
- * titles. A favourite with only a film or two must not break up a matching series. Every
+ * titles. A creator picked often counts as a favourite. One with only a film or two must not break up a matching series. Every
  * title in the franchise gets the same order, so picking each one separately still ends up
  * with matching posters.
  */
 export function rankFranchiseStyles(
 	candidates: readonly FranchiseCandidate[],
 	pickedIds: ReadonlySet<number>,
-	favourites?: ReadonlySet<string>
-): ArtworkStyle[] {
+	favourites?: ReadonlySet<string>,
+	taste: {
+		/** Titles each creator's posters were picked for, by `creatorName`. */
+		habits?: ReadonlyMap<string, number>;
+		/** Who made the poster last picked for a title, whichever provider it came from. */
+		creators?: ReadonlyMap<number, string>;
+	} = {}
+): FranchiseStyle[] {
 	const franchiseSize = new Set(
 		candidates.filter(({ kind }) => kind === 'poster').map(({ mediaItemId }) => mediaItemId)
 	).size;
@@ -170,9 +187,20 @@ export function rankFranchiseStyles(
 		for (const { mediaItemId, score } of posters) {
 			titles.set(mediaItemId, Math.max(titles.get(mediaItemId) ?? 0, score ?? 0));
 		}
+		const name = group[0].setAuthor ? creatorName(group[0].setAuthor) : null;
+		const habit = (name && taste.habits?.get(name)) || 0;
+		const pickedFor = new Set(
+			posters.filter(({ id }) => pickedIds.has(id)).map((candidate) => candidate.mediaItemId)
+		);
+		if (name)
+			for (const [id, creator] of taste.creators ?? []) if (creator === name) pickedFor.add(id);
 		return {
-			picked: new Set(posters.filter(({ id }) => pickedIds.has(id)).map((c) => c.mediaItemId)).size,
-			favourite: isFavourite(group[0], favourites) && titles.size * 2 >= franchiseSize,
+			pickedFor: [...pickedFor],
+			picked: pickedFor.size,
+			favourite:
+				(isFavourite(group[0], favourites) || habit >= REGULAR_CREATOR_TITLES) &&
+				titles.size * 2 >= franchiseSize,
+			habit,
 			titles: titles.size,
 			score: average([...titles.values()])
 		};
@@ -182,6 +210,7 @@ export function rankFranchiseStyles(
 		b.picked - a.picked ||
 		Number(b.favourite) - Number(a.favourite) ||
 		b.titles - a.titles ||
+		b.habit - a.habit ||
 		b.score - a.score;
 
 	return [...groupByStyle(candidates, 'creator')]
@@ -189,46 +218,10 @@ export function rankFranchiseStyles(
 		.filter(({ picked, titles }) => picked > 0 || titles > 1)
 		.sort((a, b) => compare(a, b) || a.creator.localeCompare(b.creator))
 		.slice(0, MAX_FRANCHISE_STYLES)
-		.map(({ creator, group }) => {
+		.map(({ creator, group, pickedFor, titles }) => {
 			const [set] = [...groupByStyle(group, 'set')]
 				.map(([key, members]) => ({ key, ...describe(members) }))
 				.sort((a, b) => compare(a, b) || a.key.localeCompare(b.key));
-			return { creator, set: set.key };
+			return { creator, set: set.key, pickedFor, titles, of: franchiseSize };
 		});
-}
-
-/**
- * The style suggestions for one title should follow: what is already picked for it,
- * then its franchise's best style that offers it a poster, then a favourite creator's
- * best set, then its own best set.
- */
-export function chooseStyle(
-	candidates: readonly StyleCandidate[],
-	options: {
-		/** Already picked candidates of this title, most important first. */
-		picked?: readonly (number | null | undefined)[];
-		franchise?: readonly ArtworkStyle[];
-		/** Names from `creatorName`. */
-		favourites?: ReadonlySet<string>;
-	} = {}
-): ArtworkStyle | null {
-	for (const id of options.picked ?? []) {
-		const pick = id == null ? undefined : candidates.find((candidate) => candidate.id === id);
-		const style = pick && styleOf(pick);
-		if (style) return style;
-	}
-	const posters = candidates.filter((candidate) => candidate.kind === 'poster');
-	for (const style of options.franchise ?? []) {
-		if (posters.some((candidate) => styleTier(candidate, style) < 2)) return style;
-	}
-	// Without a poster of theirs the title would only match in part, so they do not lead.
-	const withPoster = new Set(
-		posters
-			.filter((candidate) => isFavourite(candidate, options.favourites))
-			.map((candidate) => styleOf(candidate)?.creator)
-	);
-	const favourite = titleStyle(
-		candidates.filter((candidate) => withPoster.has(styleOf(candidate)?.creator))
-	);
-	return favourite ?? titleStyle(candidates);
 }

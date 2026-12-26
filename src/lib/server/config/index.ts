@@ -104,6 +104,8 @@ export interface AppConfig {
 	applyConcurrency: number;
 	/** Whether the UI pre-selects the top-scored candidate as a suggestion. */
 	suggestPreselect: boolean;
+	/** Offer backdrops that have the title on them before those without. */
+	preferTitledBackdrops: boolean;
 	discoverNewTitles: boolean;
 	/**
 	 * Whether applying artwork on Jellyfin/Emby sets the item's `LockData`. That
@@ -176,6 +178,7 @@ const ENV_MAP: Record<ConfigKey, string> = {
 	eventRetention: 'EVENT_RETENTION',
 	applyConcurrency: 'APPLY_CONCURRENCY',
 	suggestPreselect: 'SUGGEST_PRESELECT',
+	preferTitledBackdrops: 'PREFER_TITLED_BACKDROPS',
 	discoverNewTitles: 'DISCOVER_NEW_TITLES',
 	jellyfinItemLock: 'JELLYFIN_ITEM_LOCK',
 	incrementalSync: 'INCREMENTAL_SYNC',
@@ -210,6 +213,7 @@ const DEFAULTS = {
 	eventRetention: 2000,
 	applyConcurrency: 4,
 	suggestPreselect: true,
+	preferTitledBackdrops: false,
 	discoverNewTitles: true,
 	jellyfinItemLock: false,
 	incrementalSync: true,
@@ -255,6 +259,7 @@ const WRITABLE_KEYS: ConfigKey[] = [
 	'language',
 	'applyConcurrency',
 	'suggestPreselect',
+	'preferTitledBackdrops',
 	'discoverNewTitles',
 	'jellyfinItemLock',
 	'incrementalSync',
@@ -382,6 +387,10 @@ export async function resolveConfig(): Promise<AppConfig> {
 		eventRetention: toInt(rawValue('eventRetention', persisted), DEFAULTS.eventRetention),
 		applyConcurrency: toInt(rawValue('applyConcurrency', persisted), DEFAULTS.applyConcurrency),
 		suggestPreselect: toBool(rawValue('suggestPreselect', persisted), DEFAULTS.suggestPreselect),
+		preferTitledBackdrops: toBool(
+			rawValue('preferTitledBackdrops', persisted),
+			DEFAULTS.preferTitledBackdrops
+		),
 		discoverNewTitles: toBool(rawValue('discoverNewTitles', persisted), DEFAULTS.discoverNewTitles),
 		jellyfinItemLock: toBool(rawValue('jellyfinItemLock', persisted), DEFAULTS.jellyfinItemLock),
 		incrementalSync: toBool(rawValue('incrementalSync', persisted), DEFAULTS.incrementalSync),
@@ -400,7 +409,7 @@ export async function resolveConfig(): Promise<AppConfig> {
 }
 
 /** True when a key is sourced from the environment (and thus locked from UI editing). */
-function isEnvManaged(key: ConfigKey): boolean {
+export function isEnvManaged(key: ConfigKey): boolean {
 	const v = env[ENV_MAP[key]];
 	return v !== undefined && v !== '';
 }

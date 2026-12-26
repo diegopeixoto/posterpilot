@@ -277,6 +277,7 @@ function config(serverInstanceId: string | null = 'server-a'): AppConfig {
 		applyConcurrency: 1,
 		suggestPreselect: false,
 		discoverNewTitles: true,
+		preferTitledBackdrops: false,
 		jellyfinItemLock: false,
 		incrementalSync: true,
 		thumbCacheTtlDays: 1,

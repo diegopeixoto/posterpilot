@@ -1,4 +1,4 @@
-const fixtureOrigin = 'https://api.mediux.pro';
+const fixtureOrigin = 'https://img.mediux.io';
 const fixturePrefix = '/e2e-assets/';
 const localOrigin = process.env.POSTERPILOT_E2E_ASSET_ORIGIN;
 
@@ -10,7 +10,7 @@ const nativeFetch = globalThis.fetch;
 
 /**
  * Keep provider URLs realistic while serving deterministic bytes offline. The
- * application still validates the original api.mediux.pro URL before this
+ * application still validates the original img.mediux.io URL before this
  * test-process-only transport bridge maps the request to the fake server.
  */
 globalThis.fetch = (input, init) => {

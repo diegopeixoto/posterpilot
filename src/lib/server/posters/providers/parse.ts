@@ -143,6 +143,7 @@ interface FanartImage {
 	url?: string;
 	season?: string;
 	lang?: string | null;
+	likes?: string | number;
 }
 interface FanartResponse {
 	movieposter?: FanartImage[];
@@ -161,6 +162,8 @@ export function parseFanart(json: unknown, mediaType: TmdbMediaType): ArtworkSet
 	const mk = (imgs: FanartImage[] | undefined, kind: 'poster' | 'background' | 'season') =>
 		(imgs ?? [])
 			.filter((i) => Boolean(i.url))
+			// Most liked first: suggestions read this order as popularity.
+			.toSorted((a, b) => (Number(b.likes) || 0) - (Number(a.likes) || 0))
 			.map((i) => {
 				const providerAssetId =
 					typeof i.id === 'string' || typeof i.id === 'number' ? String(i.id).trim() || null : null;
