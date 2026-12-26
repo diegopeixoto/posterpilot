@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createClient, type Client } from '@libsql/client';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/libsql';
 import { migrate } from 'drizzle-orm/libsql/migrator';
 import { randomUUID } from 'node:crypto';
@@ -59,14 +60,32 @@ it('keeps titles as new when the search could not be queued', async () => {
 	expect(await searchNewTitles(database(), 's', enqueue)).toBe(1);
 });
 
-it('does not let a sync of one server hide new titles on another', async () => {
+it('searches a title once it is matched, and one from another server', async () => {
 	const enqueue = vi.fn(async () => {});
 	await add(1);
 	await add(2, { serverInstanceId: 'other' });
 	await rememberKnownTitles(database());
-	await add(3, { serverInstanceId: 'other' });
-	await add(4);
+	await add(3, { resolved: false });
+	await add(4, { serverInstanceId: 'other' });
+	expect(await searchNewTitles(database(), 's', enqueue)).toBe(0);
+	await database()
+		.update(schema.mediaItems)
+		.set({ resolved: true })
+		.where(eq(schema.mediaItems.id, 3));
 	expect(await searchNewTitles(database(), 's', enqueue)).toBe(1);
 	expect(await searchNewTitles(database(), 'other', enqueue)).toBe(1);
-	expect(enqueue.mock.calls).toEqual([[[4]], [[3]]]);
+	expect(enqueue.mock.calls).toEqual([[[3]], [[4]]]);
+	expect(await searchNewTitles(database(), 's', enqueue)).toBe(0);
+});
+
+it('leaves the first library of a server added later alone as well', async () => {
+	const enqueue = vi.fn(async () => {});
+	await add(1);
+	await rememberKnownTitles(database());
+	await add(2, { serverInstanceId: 'added-later' });
+	await add(3, { serverInstanceId: 'added-later' });
+	expect(await searchNewTitles(database(), 'added-later', enqueue)).toBe(0);
+	await add(4, { serverInstanceId: 'added-later' });
+	expect(await searchNewTitles(database(), 'added-later', enqueue)).toBe(1);
+	expect(enqueue.mock.calls).toEqual([[[4]]]);
 });

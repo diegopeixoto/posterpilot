@@ -68,7 +68,7 @@ off entirely (see
 ### Sync as soon as Jellyfin adds something
 
 With Jellyfin's Webhook plugin, PosterPilot can sync shortly after a movie or show is added.
-**Settings → Server** shows the address and the steps. The plugin must send the request header
+**Settings → Media server** shows the address and the steps. The plugin must send the request header
 `Content-Type: application/json`, or the message is refused. New titles then have their covers
 searched, ready to review; nothing is applied.
 
@@ -582,7 +582,7 @@ and applying writes every pick saved for those titles, including backgrounds.
 
 The [PosterPilot plugin](https://github.com/SaxxyToo/jellyfin-plugin-posterpilot) adds MediUX and
 ThePosterDB images to Jellyfin's own **Edit images** search, with matching sets and favourite
-creators first. **Settings → Server** has the steps and the address it needs. Picks made there
+creators first. **Settings → Media server** has the steps and the address it needs. Picks made there
 are saved by Jellyfin and remembered here. Library scans never use these images by themselves.
 
 ## Artwork history and undo

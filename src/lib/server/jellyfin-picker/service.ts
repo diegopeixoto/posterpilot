@@ -1,6 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { chooseStyle } from '$lib/posters/matching-style';
 import { isRetiredArtworkUrl } from '$lib/posters/retired-links';
+import { findEquivalentStagedArtworkCandidate } from '$lib/posters/selection-match';
 import { preflightServerArtwork } from '$lib/server/artwork-revisions/apply-coordinator';
 import { resolveConfig } from '$lib/server/config';
 import { db } from '$lib/server/db';
@@ -13,6 +14,7 @@ import { discoverForItem, selectCandidate, selectChild } from '$lib/server/poste
 import { getActiveServerInstance } from '$lib/server/server-instances';
 import { pickerImages, type PickerImage } from './picker-images';
 import { recordJellyfinPick } from './picks';
+import { searchNeeded } from './search-needed';
 
 /** Jellyfin's page waits for this; whatever was found by then is shown. */
 const SEARCH_WAIT_MS = 25_000;
@@ -29,7 +31,7 @@ async function ensureSearched(item: MediaItem): Promise<void> {
 	let search = searches.get(item.id);
 	if (!search) {
 		const outdated = (await activeCandidates(item.id)).some(({ url }) => isRetiredArtworkUrl(url));
-		if (item.discoveryStatus !== 'not_started' && !outdated) return;
+		if (!searchNeeded(item, outdated)) return;
 		search = searches.get(item.id);
 	}
 	if (!search) {
@@ -78,8 +80,17 @@ export async function listPickerImages(
 		getFavouriteCreatorNames(db)
 	]);
 	const franchises = await loadFranchiseStyles(db, server.id, [item.id], favourites);
+	// Every search gives candidates new ids, so the saved id alone may point nowhere.
+	const picked = findEquivalentStagedArtworkCandidate(
+		candidates.filter(({ kind }) => kind === 'poster'),
+		{
+			url: item.selectedPosterUrl,
+			candidateId: item.selectedPosterCandidateId,
+			provider: item.selectedPosterProvider
+		}
+	);
 	const style = chooseStyle(candidates, {
-		picked: [item.selectedPosterCandidateId],
+		picked: [picked?.id],
 		franchise: franchises.get(item.id),
 		favourites
 	});
@@ -112,8 +123,22 @@ export async function downloadPick(candidate: Candidate) {
 	return original ?? preflightServerArtwork(candidate.url, candidate.provider);
 }
 
-/** Make PosterPilot's own pick follow the one made in Jellyfin. */
+/**
+ * Make PosterPilot's own pick follow the one made in Jellyfin. Best effort: Jellyfin is
+ * waiting for its image, and a search finishing just now can have replaced the candidate.
+ */
 export async function rememberPick(candidate: Candidate): Promise<void> {
+	try {
+		await storePick(candidate);
+	} catch (error) {
+		await logEvent('warn', 'apply', 'A pick made in Jellyfin could not be remembered', {
+			mediaItemId: candidate.mediaItemId,
+			error: error instanceof Error ? error.message : String(error)
+		});
+	}
+}
+
+async function storePick(candidate: Candidate): Promise<void> {
 	const { serverInstanceId, mediaItemId, id: candidateId, url, season, episode } = candidate;
 	const selection = { url, candidateId };
 	if (candidate.kind === 'poster' || candidate.kind === 'background') {
