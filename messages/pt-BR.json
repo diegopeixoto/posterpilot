@@ -1824,5 +1824,17 @@
 	"shortlist_pick_background": "Escolher o fundo de {author}. {reason}",
 	"shortlist_reason_poster_match": "Combina com o pôster",
 	"shortlist_reason_poster_set": "De um conjunto com pôster combinando",
-	"shortlist_reason_titled": "Tem o título, do {provider}"
+	"shortlist_reason_titled": "Tem o título, do {provider}",
+	"shortlist_hint": "Pôsteres escolhidos com base no que você já aplicou, em conjuntos combinando e na popularidade. Escolha um e as outras sugestões deste título seguirão o mesmo criador.",
+	"item_stage": "Preparar",
+	"item_stage_next": "Preparar e próximo",
+	"item_stage_hint": "Guarde estas escolhas para depois e aplique todas juntas em Preparadas",
+	"item_stage_done": "Preparado. Títulos aguardando aplicação: {count}.",
+	"item_stage_open": "Abrir Preparadas",
+	"item_stage_already_applied": "Estas escolhas já foram aplicadas, então não há nada para preparar.",
+	"shortlist_background_title": "Fundos que valem uma olhada",
+	"shortlist_background_hint": "Primeiro os que combinam com o seu pôster, depois os mais curtidos.",
+	"shortlist_background_all": "Ver todos os {count} fundos",
+	"shortlist_background_titled": "Primeiro os que têm o título",
+	"shortlist_background_hint_titled": "Primeiro os que têm o título, depois os que combinam com o seu pôster."
 }

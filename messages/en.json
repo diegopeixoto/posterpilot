@@ -1824,5 +1824,17 @@
 	"shortlist_pick_background": "Pick the backdrop by {author}. {reason}",
 	"shortlist_reason_poster_match": "Goes with the poster",
 	"shortlist_reason_poster_set": "From a set with a matching poster",
-	"shortlist_reason_titled": "Has the title on it, from {provider}"
+	"shortlist_reason_titled": "Has the title on it, from {provider}",
+	"shortlist_hint": "Posters picked out from what you've applied before, matching sets and popularity. Pick one and the rest of this title's suggestions follow the same creator.",
+	"item_stage": "Stage",
+	"item_stage_next": "Stage and next",
+	"item_stage_hint": "Keep these picks for later and apply them together from Staged",
+	"item_stage_done": "Staged. Titles waiting to be applied: {count}.",
+	"item_stage_open": "Open Staged",
+	"item_stage_already_applied": "These picks are already applied, so there is nothing to stage.",
+	"shortlist_background_title": "Backdrops worth a look",
+	"shortlist_background_hint": "Ones that go with your poster first, then the most liked.",
+	"shortlist_background_all": "See all {count} backdrops",
+	"shortlist_background_titled": "With the title on them first",
+	"shortlist_background_hint_titled": "Ones with the title on them first, then ones that go with your poster."
 }

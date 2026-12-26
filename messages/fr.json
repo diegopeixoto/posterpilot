@@ -1824,5 +1824,17 @@
 	"shortlist_pick_background": "Choisir l'arrière-plan de {author}. {reason}",
 	"shortlist_reason_poster_match": "Va avec l'affiche",
 	"shortlist_reason_poster_set": "Issu d'un ensemble avec affiche assortie",
-	"shortlist_reason_titled": "Affiche le titre, de {provider}"
+	"shortlist_reason_titled": "Affiche le titre, de {provider}",
+	"shortlist_hint": "Affiches choisies d'après celles déjà appliquées, les ensembles assortis et la popularité. Choisissez-en une et les autres suggestions de ce titre suivront le même créateur.",
+	"item_stage": "Mettre en attente",
+	"item_stage_next": "Mettre en attente et suivant",
+	"item_stage_hint": "Garder ces choix pour plus tard et les appliquer ensemble depuis En attente",
+	"item_stage_done": "Mis en attente. Titres à appliquer : {count}.",
+	"item_stage_open": "Ouvrir En attente",
+	"item_stage_already_applied": "Ces choix sont déjà appliqués, il n'y a rien à mettre en attente.",
+	"shortlist_background_title": "Arrière-plans à regarder",
+	"shortlist_background_hint": "D'abord ceux qui vont avec votre affiche, puis les plus appréciés.",
+	"shortlist_background_all": "Voir les {count} arrière-plans",
+	"shortlist_background_titled": "D'abord ceux avec le titre",
+	"shortlist_background_hint_titled": "D'abord ceux qui affichent le titre, puis ceux qui vont avec votre affiche."
 }

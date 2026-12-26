@@ -19,7 +19,6 @@ import { PROVIDERS } from './providers';
 import { providerAvailability } from './providers/availability';
 import { providerDiscovery } from './providers/types';
 import { ProviderScrapeError } from './providers/scrape-error';
-import { getFavouriteCreatorNames } from './favourite-creators';
 import { loadTaste } from './taste';
 import { loadFranchiseStyles } from './franchise-styles';
 import { scorePoster } from './score';

@@ -1824,5 +1824,17 @@
 	"shortlist_pick_background": "选择 {author} 的背景图。{reason}",
 	"shortlist_reason_poster_match": "与海报相配",
 	"shortlist_reason_poster_set": "来自含有相配海报的套装",
-	"shortlist_reason_titled": "带有标题，来自 {provider}"
+	"shortlist_reason_titled": "带有标题，来自 {provider}",
+	"shortlist_hint": "根据您以往应用的海报、成套作品和受欢迎程度挑选。选择其中一张后，此作品的其他建议会沿用同一创作者。",
+	"item_stage": "稍后应用",
+	"item_stage_next": "稍后应用并继续",
+	"item_stage_hint": "保留这些选择，之后在“待应用”中一起应用",
+	"item_stage_done": "已加入待应用。等待应用的标题：{count}。",
+	"item_stage_open": "打开待应用",
+	"item_stage_already_applied": "这些选择已经应用，无需再加入。",
+	"shortlist_background_title": "值得一看的背景图",
+	"shortlist_background_hint": "先显示与海报相配的，再显示最受欢迎的。",
+	"shortlist_background_all": "查看全部 {count} 张背景图",
+	"shortlist_background_titled": "优先显示带标题的",
+	"shortlist_background_hint_titled": "先显示带标题的，再显示与海报相配的。"
 }

@@ -8,19 +8,15 @@ async function post(url: string, body: unknown) {
 	return response.json();
 }
 
-/**
- * Apply every pick saved for these titles. Null when there was nothing to apply. Without
- * `method` the configured default destination is used (media server, Kometa, or both).
- */
+/** Where stored picks are written. `server` is the media server only. */
+type StoredApplyMethod = 'server' | 'plex' | 'kometa' | 'both';
+
+/** Apply every pick saved for these titles. Null when there was nothing to apply. */
 export async function applyStoredPicks(
 	itemIds: number[],
-	method?: 'server'
+	method: StoredApplyMethod = 'server'
 ): Promise<number | null> {
-	const plan = await post('/api/apply/preview', {
-		itemIds,
-		selection: 'stored',
-		...(method ? { method } : {})
-	});
+	const plan = await post('/api/apply/preview', { itemIds, method, selection: 'stored' });
 	if (!plan.planId) return null;
 	return (await post('/api/apply', { planId: plan.planId, digest: plan.digest })).jobId;
 }

@@ -1,8 +1,20 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto, invalidate, invalidateAll } from '$app/navigation';
 	import type { PosterCandidate } from '$lib/server/db/schema';
 	import type { SetGroups } from '$lib/posters/season-groups';
+	import FavouriteCreatorButton from '$lib/components/FavouriteCreatorButton.svelte';
+	import PosterShortlist from '$lib/components/PosterShortlist.svelte';
+	import { creatorName, styleTier } from '$lib/posters/matching-style';
+	import { isRetiredArtworkUrl } from '$lib/posters/retired-links';
+	import {
+		hasTitleOn,
+		shortlistBackgrounds,
+		titledFirst,
+		shortlistPosters,
+		suggestedStyle,
+		type ShortlistEntry
+	} from '$lib/posters/shortlist';
 	import {
 		ALL_PROVIDERS,
 		ARTWORK_TABS,
@@ -33,8 +45,13 @@
 		visibleArtworkCandidates,
 		type ArtworkLanguageChoice
 	} from '$lib/posters/candidate-disclosure';
-	import { ARTWORK_LANGUAGE_ANY, resolveArtworkLanguagePolicy } from '$lib/tmdb-artwork-language';
 	import {
+		artworkLanguageCode,
+		ARTWORK_LANGUAGE_ANY,
+		resolveArtworkLanguagePolicy
+	} from '$lib/tmdb-artwork-language';
+	import {
+		findEquivalentStagedArtworkCandidate,
 		stagedArtworkMatchesCandidate,
 		toggleStagedArtworkCandidate
 	} from '$lib/posters/selection-match';
@@ -94,7 +111,10 @@
 	let advanceTargetHref = $state<string | null>(null);
 	let finishingAdvance = $state(false);
 	let completionRetry = $state<{ jobId: number; targetHref: string } | null>(null);
+	// Set by the Stage button, so its message can link to everything waiting.
+	let offerStaged = $state(false);
 	function setMessage(text: string, isError = false) {
+		offerStaged = false;
 		message = text;
 		messageError = isError;
 	}
@@ -258,10 +278,9 @@
 	);
 
 	// ---- Scored suggestions ---------------------------------------------------
-	// The highest-`score` candidate per slot (show poster/background, each season
-	// poster, each episode title card), computed across ALL providers/sets since a
-	// slot maps to exactly one applied artwork. Unscored candidates are ignored;
-	// when `suggestPreselect` is off this stays empty (no chips, no pre-select).
+	// A shortlist of posters with a reason each, plus artwork by one creator for the other
+	// slots: whoever is already picked here, else the first of the shortlist. A slot that
+	// creator has nothing for gets no suggestion. Empty when suggestions are switched off.
 	interface SlotSuggestions {
 		ids: Set<number>;
 		poster: PosterCandidate | null;
@@ -269,7 +288,14 @@
 		seasonPosters: Map<number, PosterCandidate>;
 		titleCards: Map<string, PosterCandidate>;
 	}
-	function computeSuggestions(cands: PosterCandidate[], enabled: boolean): SlotSuggestions {
+	// Overridden in place when a star is toggled, so staged picks survive.
+	let favouriteCreators = $derived(data.favouriteCreators);
+	const favouriteNames = $derived(new Set(favouriteCreators.map(creatorName)));
+
+	function computeSuggestions(
+		cands: PosterCandidate[],
+		shortlist: readonly ShortlistEntry<PosterCandidate>[]
+	): SlotSuggestions {
 		const out: SlotSuggestions = {
 			ids: new Set(),
 			poster: null,
@@ -277,12 +303,39 @@
 			seasonPosters: new Map(),
 			titleCards: new Map()
 		};
-		if (!enabled) return out;
-		// Strictly-greater keeps the first-seen candidate on a score tie (stable).
-		const better = (a: PosterCandidate | null | undefined, b: PosterCandidate) =>
-			a == null || (b.score as number) > (a.score as number);
+		if (!data.suggestPreselect) return out;
+		const posterPick = findEquivalentStagedArtworkCandidate(
+			cands.filter((c) => c.kind === 'poster'),
+			{
+				url: selectedPoster,
+				candidateId: selectedPosterCandidateId,
+				provider: selectedPosterProvider
+			}
+		);
+		const backgroundPick = findEquivalentStagedArtworkCandidate(
+			cands.filter((c) => c.kind === 'background'),
+			{
+				url: selectedBackground,
+				candidateId: selectedBackgroundCandidateId,
+				provider: selectedBackgroundProvider
+			}
+		);
+		const style = suggestedStyle(
+			cands,
+			[posterPick?.id, backgroundPick?.id, ...Object.values(childCandidateIds)],
+			shortlist
+		);
+		const lead = shortlist[0]?.candidate.id;
+		// Strictly-better keeps the first-seen candidate on a tie (stable).
+		const better = (a: PosterCandidate | null | undefined, b: PosterCandidate) => {
+			if (a == null) return true;
+			const match = styleTier(a, style) - styleTier(b, style);
+			if (match !== 0) return match > 0;
+			if (a.id === lead || b.id === lead) return b.id === lead;
+			return (b.score ?? 0) > (a.score ?? 0);
+		};
 		for (const c of cands) {
-			if (c.score == null) continue;
+			if (styleTier(c, style) === 2 || isRetiredArtworkUrl(c.url)) continue;
 			if (c.kind === 'poster') {
 				if (better(out.poster, c)) out.poster = c;
 			} else if (c.kind === 'background') {
@@ -294,6 +347,7 @@
 				if (better(out.titleCards.get(k), c)) out.titleCards.set(k, c);
 			}
 		}
+		if (posterPick) out.poster = posterPick;
 		for (const c of [
 			out.poster,
 			out.background,
@@ -425,7 +479,97 @@
 
 	// Reactive (recomputes after discovery refreshes the candidate list). Fed the
 	// language-filtered list so a suggestion is never hidden by the filter.
-	const suggestions = $derived(computeSuggestions(visibleCandidates, data.suggestPreselect));
+	const shortlist = $derived(
+		data.suggestPreselect
+			? shortlistPosters(visibleCandidates, data.item.id, {
+					franchise: data.franchiseStyles,
+					favourites: favouriteNames,
+					habits: data.creatorHabits
+				})
+			: []
+	);
+	const suggestions = $derived(computeSuggestions(visibleCandidates, shortlist));
+	// Follows the poster only: following a picked backdrop would reorder the row on click.
+	/** The language a title on a backdrop should be in: the one artwork is shown in. */
+	const titleLanguage = $derived(
+		languagePolicy.mode === 'preferred'
+			? languagePolicy.language
+			: preferredLanguagePolicy.mode === 'preferred'
+				? preferredLanguagePolicy.language
+				: artworkLanguageCode(data.locale)
+	);
+	// Remembered for every title; the local value makes the row follow the switch at once.
+	let titledChoice = $state<boolean | null>(null);
+	let savingTitled = $state(false);
+	const preferTitled = $derived(titledChoice ?? data.preferTitledBackdrops);
+	const hasTitledBackdrops = $derived(
+		visibleCandidates.some(
+			(candidate) =>
+				candidate.kind === 'background' &&
+				titleLanguage !== null &&
+				hasTitleOn(candidate, titleLanguage)
+		)
+	);
+
+	async function setPreferTitled(next: boolean) {
+		titledChoice = next;
+		savingTitled = true;
+		try {
+			const response = await fetch('/api/settings', {
+				method: 'POST',
+				headers: jsonHeaders,
+				body: JSON.stringify({ preferTitledBackdrops: String(next) })
+			});
+			if (!response.ok) throw new Error('not saved');
+		} catch {
+			titledChoice = !next;
+			setMessage(m.settings_save_failed(), true);
+		} finally {
+			savingTitled = false;
+		}
+	}
+
+	const backgroundShortlist = $derived(
+		data.suggestPreselect
+			? shortlistBackgrounds(
+					visibleCandidates,
+					suggestedStyle(
+						visibleCandidates.filter((candidate) => candidate.kind === 'poster'),
+						[suggestions.poster?.id],
+						shortlist
+					),
+					{ favourites: favouriteNames, habits: data.creatorHabits },
+					preferTitled ? titleLanguage : null
+				)
+			: []
+	);
+	const shortlistSections = $derived(
+		[
+			{
+				kind: 'poster' as const,
+				title: m.shortlist_title(),
+				hint: m.shortlist_hint(),
+				entries: shortlist,
+				pick: pickPoster
+			},
+			{
+				kind: 'background' as const,
+				title: m.shortlist_background_title(),
+				hint: preferTitled ? m.shortlist_background_hint_titled() : m.shortlist_background_hint(),
+				entries: backgroundShortlist,
+				pick: pickBackground
+			}
+		].filter((section) => section.entries.length)
+	);
+
+	async function showAllBackdrops() {
+		providerChoice = ALL_PROVIDERS;
+		selectTab('backgrounds');
+		await tick();
+		const tab = document.querySelector<HTMLElement>('[data-artwork-tab="backgrounds"]');
+		tab?.focus({ preventScroll: true });
+		tab?.scrollIntoView({ block: 'center' });
+	}
 
 	/**
 	 * Explicitly stage the suggested pick for every slot the user hasn't already chosen,
@@ -487,11 +631,7 @@
 				throw new Error('selection_failed');
 			}
 			if (children.length) {
-				const res = await fetch(`/api/items/${data.item.id}/select`, {
-					method: 'POST',
-					headers: jsonHeaders,
-					body: JSON.stringify({ children })
-				});
+				const res = await postSelection({ children });
 				if (!res.ok) throw new Error('selection_failed');
 			}
 			if (showChanged || children.length) {
@@ -569,6 +709,7 @@
 	);
 	const scopedCards = $derived(filterCardsByProvider(setCards, activeProvider));
 	const tabCounts = $derived(artworkTabCounts(scopedCards));
+	const allBackdropCount = $derived(artworkTabCounts(setCards).backgrounds);
 	const activeTab = $derived(resolveArtworkTab(tabChoice, scopedCards));
 	const visibleTabs = $derived(
 		ARTWORK_TABS.filter((tab) => isShow || (tab !== 'seasons' && tab !== 'title_cards'))
@@ -594,7 +735,11 @@
 			? setDetailPanes(openCard)
 			: activeTab === 'sets'
 				? []
-				: kindTabPanes(scopedCards, activeTab, activeSeason)
+				: kindTabPanes(scopedCards, activeTab, activeSeason).map((pane) =>
+						pane.kind === 'background' && preferTitled && titleLanguage
+							? { ...pane, items: titledFirst(pane.items, titleLanguage) }
+							: pane
+					)
 	);
 	const cardByCandidate = $derived.by(() => {
 		const map = new Map<number, Card>();
@@ -845,6 +990,17 @@
 		background?: { url: string | null; candidateId: number | null };
 	};
 
+	/** Save picks for this title, and keep the count of titles waiting to be applied current. */
+	async function postSelection(body: unknown): Promise<Response> {
+		const response = await fetch(`/api/items/${data.item.id}/select`, {
+			method: 'POST',
+			headers: jsonHeaders,
+			body: JSON.stringify(body)
+		});
+		if (response.ok) void invalidate('app:staged');
+		return response;
+	}
+
 	/** Persist only the root slots changed by this interaction. */
 	async function persistSelection(selection: RootSelectionPatch): Promise<boolean> {
 		if (finishingAdvance) return false;
@@ -853,23 +1009,19 @@
 		advanceAfterApply = false;
 		advanceTargetHref = null;
 		completionRetry = null;
-		const response = await fetch(`/api/items/${data.item.id}/select`, {
-			method: 'POST',
-			headers: jsonHeaders,
-			body: JSON.stringify({
-				...(selection.poster
-					? {
-							posterUrl: selection.poster.url,
-							posterCandidateId: selection.poster.candidateId
-						}
-					: {}),
-				...(selection.background
-					? {
-							backgroundUrl: selection.background.url,
-							backgroundCandidateId: selection.background.candidateId
-						}
-					: {})
-			})
+		const response = await postSelection({
+			...(selection.poster
+				? {
+						posterUrl: selection.poster.url,
+						posterCandidateId: selection.poster.candidateId
+					}
+				: {}),
+			...(selection.background
+				? {
+						backgroundUrl: selection.background.url,
+						backgroundCandidateId: selection.background.candidateId
+					}
+				: {})
 		});
 		return response.ok;
 	}
@@ -942,18 +1094,14 @@
 			candidate
 		);
 		try {
-			const response = await fetch(`/api/items/${data.item.id}/select`, {
-				method: 'POST',
-				headers: jsonHeaders,
-				body: JSON.stringify({
-					child: {
-						kind,
-						season,
-						episode,
-						url: next.url,
-						candidateId: next.candidateId
-					}
-				})
+			const response = await postSelection({
+				child: {
+					kind,
+					season,
+					episode,
+					url: next.url,
+					candidateId: next.candidateId
+				}
 			});
 			if (!response.ok) throw new Error('selection_failed');
 			if (next.url === null) {
@@ -1029,11 +1177,7 @@
 				throw new Error('selection_failed');
 			}
 			if (children.length) {
-				const response = await fetch(`/api/items/${data.item.id}/select`, {
-					method: 'POST',
-					headers: jsonHeaders,
-					body: JSON.stringify({ children })
-				});
+				const response = await postSelection({ children });
 				if (!response.ok) throw new Error('selection_failed');
 			}
 			if (g.posters[0]) {
@@ -1336,6 +1480,30 @@
 	});
 
 	/** Materialize the exact plan before showing the separate confirmation action. */
+	/**
+	 * Picks are saved as they are made; this says so, counts what is waiting, and moves on
+	 * to the next title during a review.
+	 */
+	async function stageForLater() {
+		if (busy || finishingAdvance || !hasStaged) return;
+		busy = true;
+		try {
+			await invalidate('app:staged');
+			if (!data.stagedIds.includes(data.item.id)) {
+				setMessage(m.item_stage_already_applied());
+				return;
+			}
+			if (data.reviewNavigation) {
+				await goto(reviewAdvanceTarget(data.reviewNavigation, data.returnTo) ?? data.returnTo);
+				return;
+			}
+			setMessage(m.item_stage_done({ count: data.stagedIds.length }));
+			offerStaged = true;
+		} finally {
+			busy = false;
+		}
+	}
+
 	async function requestApply(shouldAdvance = false) {
 		if (!hasStaged) {
 			advanceAfterApply = false;
@@ -1493,7 +1661,12 @@
 				true
 			);
 		} else if (status === 'completed') {
-			setMessage(m.item_msg_applied());
+			setMessage(
+				progress.previewOnlyCount > 0
+					? `${m.item_msg_applied()}. ${m.jobs_preview_only({ count: progress.previewOnlyCount })}`
+					: m.item_msg_applied(),
+				progress.previewOnlyCount > 0
+			);
 		} else {
 			setMessage(
 				m.item_msg_apply_failed({ target: confirmTarget, error: jobStatusLabel(status) }),
@@ -1760,15 +1933,24 @@
 			>
 		</button>
 		<div class="flex flex-1 flex-col gap-2 p-3">
-			<div class="flex items-start justify-between gap-2">
+			<div class="flex items-center gap-2">
 				<p class="min-w-0 truncate text-sm text-text-secondary">
 					{#if card.author}{m.item_set_by()}
 						<span class="font-semibold text-text-bright">{card.author}</span>{:else}<span
 							class="text-text-muted">{m.item_set_unattributed()}</span
 						>{/if}
 				</p>
-				<span class="badge {card.provider === 'mediux' ? 'badge-mediux' : 'badge-info'} shrink-0"
-					>{providerLabel(card.provider)}</span
+				{#if card.author}
+					<FavouriteCreatorButton
+						name={card.author}
+						favourite={favouriteNames.has(creatorName(card.author))}
+						onChange={(next) => (favouriteCreators = next)}
+					/>
+				{/if}
+				<span
+					class="badge {card.provider === 'mediux'
+						? 'badge-mediux'
+						: 'badge-info'} ml-auto shrink-0">{providerLabel(card.provider)}</span
 				>
 			</div>
 			<p class="text-xs text-text-muted">{coverageLine(card)}</p>
@@ -2036,6 +2218,48 @@
 </section>
 
 <ManualTmdbMatch item={data.item} locale={data.locale} />
+
+{#each shortlistSections as section (section.kind)}
+	{@const titleId = section.kind === 'poster' ? 'shortlist-title' : 'shortlist-background-title'}
+	<section class="mt-6" aria-labelledby={titleId}>
+		<div class="mb-1 flex flex-wrap items-center gap-3">
+			<h2 id={titleId} class="section-title">{section.title}</h2>
+			{#if section.kind === 'background' && allBackdropCount > section.entries.length}
+				<button type="button" class="btn btn-ghost px-2 py-1 text-xs" onclick={showAllBackdrops}
+					>{m.shortlist_background_all({ count: allBackdropCount })}</button
+				>
+			{/if}
+			{#if section.kind === 'background' && (hasTitledBackdrops || preferTitled)}
+				<label class="flex items-center gap-2 text-xs text-text-secondary">
+					<input
+						type="checkbox"
+						checked={preferTitled}
+						disabled={savingTitled || data.titledBackdropsLocked}
+						onchange={(event) => void setPreferTitled(event.currentTarget.checked)}
+					/>
+					{m.shortlist_background_titled()}
+				</label>
+			{/if}
+		</div>
+		<p class="mb-3 max-w-2xl text-xs text-text-muted">{section.hint}</p>
+		<PosterShortlist
+			kind={section.kind}
+			entries={section.entries.map(({ candidate, reason }) => ({
+				id: candidate.id,
+				src: thumb(candidate.previewUrl ?? candidate.url),
+				author: candidate.setAuthor,
+				provider: candidate.provider,
+				reason,
+				picked: isRootStaged(section.kind, candidate)
+			}))}
+			disabled={busy || finishingAdvance}
+			onPick={(id) => {
+				const entry = section.entries.find(({ candidate }) => candidate.id === id);
+				if (entry) void section.pick(entry.candidate);
+			}}
+		/>
+	</section>
+{/each}
 
 <!-- Destination coverage.
      Sits directly under the hero because "did my artwork actually land" is the
@@ -2393,6 +2617,13 @@
 								><span aria-hidden="true">✓</span>&nbsp;{m.item_set_staged()}</span
 							>
 						{/if}
+						{#if detail.author}
+							<FavouriteCreatorButton
+								name={detail.author}
+								favourite={favouriteNames.has(creatorName(detail.author))}
+								onChange={(next) => (favouriteCreators = next)}
+							/>
+						{/if}
 						<button onclick={() => useSet(detail.groups)} class="btn btn-accent px-3 py-1 text-xs"
 							>{m.item_use_set()}</button
 						>
@@ -2529,6 +2760,9 @@
 				class="basis-full text-xs {messageError ? 'text-red-300' : 'text-text-secondary'}"
 			>
 				{message}
+				{#if offerStaged}<a href="/staged" class="ml-1 font-medium underline"
+						>{m.item_stage_open()}</a
+					>{/if}
 			</p>
 		{/if}
 		{#if completionRetry}
@@ -2731,6 +2965,14 @@
 					onclick={() => requestApply(false)}
 					disabled={busy || finishingAdvance || !hasStaged}
 					class="btn btn-accent">{busy ? m.item_working() : m.item_apply()}</button
+				>
+				<button
+					type="button"
+					class="btn btn-subtle"
+					disabled={busy || finishingAdvance || !hasStaged}
+					title={m.item_stage_hint()}
+					onclick={stageForLater}
+					>{data.reviewNavigation ? m.item_stage_next() : m.item_stage()}</button
 				>
 				{#if data.reviewNavigation}
 					<button

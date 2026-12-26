@@ -1824,5 +1824,17 @@
 	"shortlist_pick_background": "Elegir el fondo de {author}. {reason}",
 	"shortlist_reason_poster_match": "Combina con el póster",
 	"shortlist_reason_poster_set": "De un conjunto con póster a juego",
-	"shortlist_reason_titled": "Lleva el título, de {provider}"
+	"shortlist_reason_titled": "Lleva el título, de {provider}",
+	"shortlist_hint": "Pósteres elegidos según lo que ya aplicaste, los conjuntos a juego y la popularidad. Elige uno y las demás sugerencias de este título seguirán al mismo creador.",
+	"item_stage": "Preparar",
+	"item_stage_next": "Preparar y siguiente",
+	"item_stage_hint": "Guarda estas imágenes para más tarde y aplícalas juntas desde Preparadas",
+	"item_stage_done": "Preparado. Títulos pendientes de aplicar: {count}.",
+	"item_stage_open": "Abrir Preparadas",
+	"item_stage_already_applied": "Estas imágenes ya están aplicadas, así que no hay nada que preparar.",
+	"shortlist_background_title": "Fondos que merecen un vistazo",
+	"shortlist_background_hint": "Primero los que combinan con tu póster y después los más votados.",
+	"shortlist_background_all": "Ver los {count} fondos",
+	"shortlist_background_titled": "Primero los que llevan el título",
+	"shortlist_background_hint_titled": "Primero los que llevan el título y después los que combinan con tu póster."
 }
