@@ -44,6 +44,8 @@ export interface ServerRevisionEvidence {
 	verification: 'pending' | 'exact' | 'best_effort' | 'unavailable' | 'mismatch' | 'failed';
 	/** The fingerprint the write was expected to leave behind. */
 	proposedFingerprint: string | null;
+	/** What the server returned right after the write, when that was read. */
+	servedFingerprint?: string | null;
 	createdAt: Date;
 	completedAt?: Date | null;
 }
@@ -164,6 +166,17 @@ function currentClaim(revisions: ServerRevisionEvidence[]): ServerRevisionEviden
 	return claim;
 }
 
+/**
+ * The fingerprint that means "still ours". Jellyfin can re-encode an upload, and such a
+ * write is verified as `best_effort`: the source bytes will never come back, so what the
+ * server returned right after the write is the copy to compare against.
+ */
+function expectedFingerprint(claim: ServerRevisionEvidence): string | null {
+	return claim.verification === 'best_effort' && claim.servedFingerprint
+		? claim.servedFingerprint
+		: claim.proposedFingerprint;
+}
+
 function reconcileSlot(
 	request: ServerCoverageRequest,
 	slot: ApplySlot,
@@ -187,6 +200,7 @@ function reconcileSlot(
 		});
 	}
 
+	const expected = expectedFingerprint(claim);
 	const claimTime = revisionTime(claim);
 	const observedAt =
 		latestTimestamp(observation?.lastVerifiedAt, observation?.lastObservedAt) ??
@@ -211,17 +225,17 @@ function reconcileSlot(
 			changedAfterClaim ? 'server_external_change_recorded' : 'server_unverified',
 			{
 				revisionId: claim.revisionId,
-				fingerprint: claim.proposedFingerprint,
+				fingerprint: expected,
 				observedAt
 			}
 		);
 
-	if (claim.proposedFingerprint === null) return unprovable();
+	if (expected === null) return unprovable();
 	const current = observation?.currentFingerprint ?? null;
 	if (current === null) return unprovable();
-	if (!comparableFingerprints(claim.proposedFingerprint, current)) return unprovable();
+	if (!comparableFingerprints(expected, current)) return unprovable();
 
-	const matches = current === claim.proposedFingerprint;
+	const matches = current === expected;
 	return buildCoverageEvidence(
 		request,
 		'server',

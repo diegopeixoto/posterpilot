@@ -23,6 +23,7 @@ import {
 	type AuthResult,
 	type RawEmbyItemsResponse
 } from './emby-parse';
+import { librariesNotSavingArtwork, type RawVirtualFolder } from './artwork-storage';
 import { defaultMediaServerCapabilities, mediaServerIdentity } from './capabilities';
 import type {
 	ConnectionResult,
@@ -440,6 +441,15 @@ export function embyLikeProvider(
 			const res = await getJson<RawEmbyItemsResponse>('/Library/MediaFolders');
 			return mapLibraries(res);
 		},
+
+		// Only Jellyfin's local-image precedence was verified, so Emby stays silent.
+		...(flavor === 'jellyfin' && {
+			async librariesNotSavingArtwork(): Promise<string[]> {
+				return librariesNotSavingArtwork(
+					await getJson<RawVirtualFolder[]>('/Library/VirtualFolders')
+				);
+			}
+		}),
 
 		async listItems(libraryKey: string): Promise<ServerItem[]> {
 			const params = new URLSearchParams({

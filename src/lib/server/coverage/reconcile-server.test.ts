@@ -16,6 +16,7 @@ const EPISODE_CARD: ApplySlot = { kind: 'title_card', season: 1, episode: 2 };
 /** A byte digest is bare hex; a URL identity is prefixed. The distinction is load-bearing. */
 const APPLIED = 'a'.repeat(64);
 const SOMETHING_ELSE = 'b'.repeat(64);
+const SERVED = 'c'.repeat(64);
 
 const AT = new Date('2026-02-01T00:00:00Z');
 const LATER = new Date('2026-02-02T00:00:00Z');
@@ -311,5 +312,18 @@ describe('direct server coverage reconciliation', () => {
 		});
 
 		expect(results).toHaveLength(1);
+	});
+
+	it('compares a re-encoded upload against what the server returned, not the source', () => {
+		const status = (overrides: Partial<ServerRevisionEvidence>, current: string) =>
+			reconcileServerCoverage({
+				requests: [request()],
+				revisions: [revision({ servedFingerprint: SERVED, ...overrides })],
+				observations: [observation({ currentFingerprint: current })]
+			})[0].status;
+
+		expect(status({ verification: 'best_effort' }, SERVED)).toBe('applied_on_server');
+		expect(status({ verification: 'best_effort' }, SOMETHING_ELSE)).toBe('externally_changed');
+		expect(status({ verification: 'exact' }, SERVED)).toBe('externally_changed');
 	});
 });

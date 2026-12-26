@@ -1741,5 +1741,7 @@
 	"seasonal_theme_active": "O tema de Natal fica ligado até {date}. Depois disso o seu tema volta sozinho.",
 	"seasonal_theme_stop": "Voltar ao meu tema agora",
 	"seasonal_greeting_dismiss": "Fechar a mensagem de Natal",
-	"seasonal_failed": "Não foi possível trocar o tema. Tente de novo."
+	"seasonal_failed": "Não foi possível trocar o tema. Tente de novo.",
+	"artwork_storage_title": "As imagens podem não ser mantidas em: {libraries}",
+	"artwork_storage_hint": "O Jellyfin não está salvando as imagens nas pastas de mídia destas bibliotecas, então um arquivo de imagem antigo pode substituir seu pôster na próxima varredura. No Jellyfin, abra Painel → Bibliotecas → Gerenciar biblioteca e ative a opção de salvar as imagens nas pastas de mídia."
 }

@@ -1741,5 +1741,7 @@
 	"seasonal_theme_active": "El tema de Navidad está activo hasta el {date}. Después, tu tema vuelve solo.",
 	"seasonal_theme_stop": "Volver a mi tema ahora",
 	"seasonal_greeting_dismiss": "Cerrar el mensaje de Navidad",
-	"seasonal_failed": "No se pudo cambiar el tema. Inténtalo de nuevo."
+	"seasonal_failed": "No se pudo cambiar el tema. Inténtalo de nuevo.",
+	"artwork_storage_title": "Puede que las imágenes no se conserven en: {libraries}",
+	"artwork_storage_hint": "Jellyfin no guarda las imágenes en las carpetas multimedia de estas bibliotecas, así que un archivo de imagen anterior puede reemplazar tu póster en el próximo escaneo. En Jellyfin, abre Panel de control → Bibliotecas → Administrar biblioteca y activa la opción de guardar las imágenes en las carpetas multimedia."
 }

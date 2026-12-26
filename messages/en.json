@@ -1741,5 +1741,7 @@
 	"seasonal_theme_active": "The Christmas theme is on until {date}. After that your own theme comes back by itself.",
 	"seasonal_theme_stop": "Go back to my theme now",
 	"seasonal_greeting_dismiss": "Close the Christmas message",
-	"seasonal_failed": "Could not change the theme. Try again."
+	"seasonal_failed": "Could not change the theme. Try again.",
+	"artwork_storage_title": "Artwork may not stick in: {libraries}",
+	"artwork_storage_hint": "Jellyfin isn't saving artwork into these libraries' media folders, so an older image file there can replace your poster on the next scan. In Jellyfin, open Dashboard → Libraries → Manage library and turn on “Save artwork into media folders”."
 }

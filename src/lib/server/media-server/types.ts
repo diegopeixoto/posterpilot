@@ -154,6 +154,12 @@ export interface MediaServer {
 	/** List the server's movie and show libraries (non-media libraries excluded). */
 	listLibraries(): Promise<ServerLibrary[]>;
 
+	/**
+	 * Names of the movie/show libraries that keep uploaded artwork out of the media
+	 * folders, where an existing image file can override it on the next refresh.
+	 */
+	librariesNotSavingArtwork?(): Promise<string[]>;
+
 	/** List a library's items with their resolvable metadata. */
 	listItems(libraryKey: string): Promise<ServerItem[]>;
 
