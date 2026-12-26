@@ -26,6 +26,11 @@ vi.mock('./tasks', () => ({
 			: Promise.resolve({ summary: { succeeded: 0, failed: 0 } })
 }));
 
+// Settings come from the environment, which unit tests don't have.
+vi.mock('$lib/server/config', () => ({
+	resolveConfig: async () => ({ discoverNewTitles: false })
+}));
+
 // Real temporary libsql DB so the runner exercises actual SQL, not brittle mocks.
 vi.mock('$lib/server/db', async () => {
 	const { drizzle } = await import('drizzle-orm/libsql');

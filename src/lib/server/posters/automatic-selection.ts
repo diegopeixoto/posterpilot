@@ -3,6 +3,7 @@ import {
 	type ArtworkLanguageEligibility,
 	type ArtworkLanguagePolicy
 } from '$lib/tmdb-artwork-language';
+import { styleTier, type ArtworkStyle } from '$lib/posters/matching-style';
 import { DEFAULT_SCORE_WEIGHTS, scorePoster, type ScoreWeights } from './score';
 
 export type AutomaticSlotKind = 'poster' | 'background' | 'title_card';
@@ -39,6 +40,8 @@ export interface AutomaticSelectionInputs {
 	 * identical to the one produced before the preference existed.
 	 */
 	languagePolicy?: ArtworkLanguagePolicy;
+	/** The set and creator to follow, so every slot of the title matches. */
+	style?: ArtworkStyle | null;
 }
 
 /**
@@ -156,7 +159,8 @@ function languageTier(eligibility: ArtworkLanguageEligibility): number {
 /**
  * Select one candidate for every artwork slot from frozen discovery inputs.
  *
- * Language tier is consulted first, then numeric score as the primary signal. Ties
+ * Language tier is consulted first, then the style to follow (same set, then same
+ * creator), then numeric score. Ties
  * are stable across database insertion order: configured provider priority,
  * provider id, set id, URL, then candidate id. The returned provenance is complete
  * enough for an operation plan to explain and later reproduce exactly why each
@@ -169,6 +173,7 @@ export function selectAutomaticArtwork(
 	const weights = inputs.weights ?? DEFAULT_SCORE_WEIGHTS;
 	const policy: ArtworkLanguagePolicy = inputs.languagePolicy ?? { mode: 'all' };
 	const priority = new Map(inputs.providerPriority?.map((provider, index) => [provider, index]));
+	const style = inputs.style ?? null;
 	const ranked: RankedCandidate[] = [];
 
 	for (const candidate of candidates) {
@@ -204,6 +209,8 @@ export function selectAutomaticArtwork(
 		// decides the order exactly as it did before the preference existed.
 		const tier = languageTier(a.eligibility) - languageTier(b.eligibility);
 		if (tier !== 0) return tier;
+		const match = styleTier(a, style) - styleTier(b, style);
+		if (match !== 0) return match;
 		const score = b.score - a.score;
 		if (score !== 0) return score;
 		const providerRank =

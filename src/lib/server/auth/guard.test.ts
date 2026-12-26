@@ -42,6 +42,11 @@ describe('auth/guard · bypassesAuthStateLookup', () => {
 		expect(bypassesAuthStateLookup('/api/ready')).toBe(true);
 	});
 
+	it('does not open an API address because it ends like a file', () => {
+		expect(classifyPath('/api/servers/x.js')).toBe('api');
+		expect(classifyPath('/api/backups/x.png')).toBe('api');
+	});
+
 	it('keeps login and other public routes on the real auth state', () => {
 		expect(bypassesAuthStateLookup('/login')).toBe(false);
 		expect(bypassesAuthStateLookup('/api/auth/logout')).toBe(false);
@@ -73,6 +78,7 @@ describe('auth/guard · unauthenticatedOutcome', () => {
 		expect(unauthenticatedOutcome('/api/automation-webhooks/automation-a', '/').action).toBe(
 			'pass'
 		);
+		expect(unauthenticatedOutcome('/api/hooks/jellyfin/abc', '/').action).toBe('pass');
 	});
 
 	it('rejects APIs and sends pages to the login form', () => {

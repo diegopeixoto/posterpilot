@@ -10,6 +10,7 @@
 	import BackupRestoreSettings from '$lib/components/settings/BackupRestoreSettings.svelte';
 	import DiagnosticsSettings from '$lib/components/settings/DiagnosticsSettings.svelte';
 	import LanguageSettings from '$lib/components/settings/LanguageSettings.svelte';
+	import FavouriteCreatorsSettings from '$lib/components/settings/FavouriteCreatorsSettings.svelte';
 	import ProviderSettings from '$lib/components/settings/ProviderSettings.svelte';
 	import SecuritySettings from '$lib/components/settings/SecuritySettings.svelte';
 	import ServerSettings from '$lib/components/settings/ServerSettings.svelte';
@@ -161,6 +162,7 @@
 	let defaultApplyMethod = $state<string>(initialData.config.defaultApplyMethod);
 	let applyConcurrency = $state<string | number>(String(initialData.config.applyConcurrency));
 	let suggestPreselect = $state(initialData.config.suggestPreselect);
+	let discoverNewTitles = $state(initialData.config.discoverNewTitles);
 	let jellyfinItemLock = $state(initialData.config.jellyfinItemLock);
 	let incrementalSync = $state(initialData.config.incrementalSync);
 	let thumbCacheTtlDays = $state<string | number>(String(initialData.config.thumbCacheTtlDays));
@@ -256,6 +258,7 @@
 				defaultApplyMethod,
 				applyConcurrency: String(applyConcurrency),
 				suggestPreselect: String(suggestPreselect),
+				discoverNewTitles: String(discoverNewTitles),
 				jellyfinItemLock: String(jellyfinItemLock),
 				incrementalSync: String(incrementalSync),
 				thumbCacheTtlDays: String(thumbCacheTtlDays),
@@ -444,6 +447,7 @@
 			bind:thePosterDbPassword
 			bind:thePosterDbPasswordClear
 		/>
+		<FavouriteCreatorsSettings />
 	{:else if tab === 'advanced'}
 		<AdvancedSettings
 			servers={data.servers}
@@ -464,6 +468,7 @@
 			bind:thumbCacheTtlDays
 			bind:thumbCacheMaxMb
 			bind:suggestPreselect
+			bind:discoverNewTitles
 			bind:jellyfinItemLock
 			bind:incrementalSync
 			bind:funEnabled

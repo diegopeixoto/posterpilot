@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { styleOf } from '$lib/posters/matching-style';
 import { selectAutomaticArtwork, type AutomaticCandidateInput } from './automatic-selection';
 import { DEFAULT_SCORE_WEIGHTS } from './score';
 
@@ -114,6 +115,27 @@ describe('selectAutomaticArtwork', () => {
 		// pure score and the winner carries no explanation to render.
 		expect(result.poster?.candidateId).toBe(2);
 		expect(result.poster?.languageDecision).toBeUndefined();
+	});
+});
+
+describe('selectAutomaticArtwork matching style', () => {
+	it('follows the set, then its creator, and fills gaps by score', () => {
+		const wide = { width: 4000, height: 6000 };
+		const match = { provider: 'mediux', setId: '10', setAuthor: 'Ana' };
+		const other = { provider: 'mediux', setId: '20', setAuthor: 'Bo' };
+		const result = selectAutomaticArtwork(
+			[
+				candidate(1, { ...other, ...wide }),
+				candidate(2, match),
+				candidate(3, { ...match, setId: '11', kind: 'season', season: 1 }),
+				candidate(4, { ...other, ...wide, kind: 'season', season: 1 }),
+				candidate(5, { ...other, kind: 'background' })
+			],
+			{ style: styleOf(match) }
+		);
+		expect(result.poster?.candidateId).toBe(2);
+		expect(result.children.map((child) => child.candidateId)).toEqual([3]);
+		expect(result.background?.candidateId).toBe(5);
 	});
 });
 

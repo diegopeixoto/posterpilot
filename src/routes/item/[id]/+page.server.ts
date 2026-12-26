@@ -12,6 +12,9 @@ import {
 	reviewItemPath,
 	reviewReturnPath
 } from '$lib/server/review';
+import { getFavouriteCreators } from '$lib/server/posters/favourite-creators';
+import { creatorName } from '$lib/posters/matching-style';
+import { loadFranchiseStyles } from '$lib/server/posters/franchise-styles';
 import { getActiveServerInstance } from '$lib/server/server-instances';
 
 /**
@@ -70,6 +73,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		requestedReturn &&
 		(requestedReturn.startsWith('/library') ||
 			requestedReturn.startsWith('/review') ||
+			requestedReturn.startsWith('/replaced') ||
+			requestedReturn.startsWith('/matching') ||
 			requestedReturn.startsWith('/fun'))
 			? requestedReturn
 			: '/library';
@@ -79,11 +84,13 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const activeServer = await getActiveServerInstance();
 	if (!activeServer) throw error(404, 'Server instance not found');
 
+	const favouriteCreators = await getFavouriteCreators(db);
 	// Detail, config, and the server-owned review context are independent.
-	const [detail, config, candidateNavigation] = await Promise.all([
+	const [detail, config, candidateNavigation, franchiseStyles] = await Promise.all([
 		getItemDetail(itemId, activeServer.id),
 		resolveConfig(),
-		resolveReviewContextNavigation(requestedContextId, itemId)
+		resolveReviewContextNavigation(requestedContextId, itemId),
+		loadFranchiseStyles(db, activeServer.id, [itemId], new Set(favouriteCreators.map(creatorName)))
 	]);
 	if (!detail) throw error(404, 'Item not found');
 	// Coverage follows the detail load because it is scoped by the item's canonical
@@ -110,6 +117,9 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		coverage,
 		suggestPreselect: config.suggestPreselect,
 		defaultApplyMethod: config.defaultApplyMethod,
+		/** Styles shared across this title's franchise, so its suggestions match them. */
+		favouriteCreators,
+		franchiseStyles: franchiseStyles.get(itemId) ?? [],
 		// The preference travels as-is; the page resolves it against the active UI
 		// locale so `ui` follows whichever language the visitor is actually reading.
 		tmdbArtworkLanguage: config.tmdbArtworkLanguage,

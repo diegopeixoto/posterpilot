@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
+import { chooseStyle } from '$lib/posters/matching-style';
+import { findEquivalentStagedArtworkCandidate } from '$lib/posters/selection-match';
 import { serializeWrite } from '$lib/server/db/write-queue';
 import {
+	childSelections,
 	mediaItems,
 	posterCandidates,
 	providerDiscoveryOutcomes,
@@ -16,6 +19,8 @@ import { PROVIDERS } from './providers';
 import { providerAvailability } from './providers/availability';
 import { providerDiscovery } from './providers/types';
 import { ProviderScrapeError } from './providers/scrape-error';
+import { getFavouriteCreatorNames } from './favourite-creators';
+import { loadFranchiseStyles } from './franchise-styles';
 import { scorePoster } from './score';
 import { getScoreWeights } from './score-weights';
 import {
@@ -269,21 +274,53 @@ export async function discoverForItem(
 	return activeCandidates.length;
 }
 
-/** Select poster, background, and every child slot with frozen, explainable provenance. */
+/**
+ * Select poster, background, and every child slot with frozen, explainable provenance.
+ * Slots follow one style: this title's own picks, then its franchise, then its best set.
+ */
 export async function autoSelectArtwork(
 	itemId: number,
 	inputs: Omit<AutomaticSelectionInputs, 'weights'> & {
 		weights?: AutomaticSelectionInputs['weights'];
 	} = {}
 ): Promise<AutomaticArtworkSelection> {
-	const [rows, weights] = await Promise.all([
+	const [rows, [item], children, weights] = await Promise.all([
 		db
 			.select()
 			.from(posterCandidates)
 			.where(and(eq(posterCandidates.mediaItemId, itemId), eq(posterCandidates.active, true))),
+		db.select().from(mediaItems).where(eq(mediaItems.id, itemId)).limit(1),
+		db
+			.select({ candidateId: childSelections.candidateId })
+			.from(childSelections)
+			.where(eq(childSelections.mediaItemId, itemId)),
 		inputs.weights ? Promise.resolve(inputs.weights) : getScoreWeights()
 	]);
-	return selectAutomaticArtwork(rows, { ...inputs, weights });
+	if (!item) return selectAutomaticArtwork(rows, { ...inputs, weights });
+	const favourites = await getFavouriteCreatorNames(db);
+	const franchises = await loadFranchiseStyles(db, item.serverInstanceId, [itemId], favourites);
+	const poster = findEquivalentStagedArtworkCandidate(
+		rows.filter((row) => row.kind === 'poster'),
+		{
+			url: item.selectedPosterUrl,
+			candidateId: item.selectedPosterCandidateId,
+			provider: item.selectedPosterProvider
+		}
+	);
+	const background = findEquivalentStagedArtworkCandidate(
+		rows.filter((row) => row.kind === 'background'),
+		{
+			url: item.selectedBackgroundUrl,
+			candidateId: item.selectedBackgroundCandidateId,
+			provider: item.selectedBackgroundProvider
+		}
+	);
+	const style = chooseStyle(rows, {
+		picked: [poster?.id, background?.id, ...children.map((child) => child.candidateId)],
+		franchise: franchises.get(itemId),
+		favourites
+	});
+	return selectAutomaticArtwork(rows, { ...inputs, weights, style });
 }
 
 const artworkSelectionStore = createArtworkSelectionStore(db);

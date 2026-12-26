@@ -27,6 +27,7 @@ function failedJob(error: PublicJobProgress['error']): PublicJobProgress {
 		error,
 		failureCount: 0,
 		retryableFailedCount: 0,
+		previewOnlyCount: 0,
 		failures: [],
 		hiddenFailureCount: 0,
 		createdAt: '2026-12-25T18:32:28.000Z',

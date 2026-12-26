@@ -25,6 +25,8 @@ type ReadExecutor = Pick<Database, 'select'>;
 export interface CollectionSuggestionRanking {
 	weights: ScoreWeights;
 	providerPriority: readonly string[];
+	/** Favourite creators, as compared by `creatorName`. */
+	favouriteCreators?: ReadonlySet<string>;
 }
 
 export interface PublicCollectionCandidate {
@@ -231,7 +233,8 @@ export function createCollectionSuggestionStore(
 				memberIds,
 				candidates,
 				weights: ranking.weights,
-				providerPriority: ranking.providerPriority
+				providerPriority: ranking.providerPriority,
+				favouriteCreators: ranking.favouriteCreators
 			})
 		};
 	}
@@ -588,13 +591,20 @@ let liveStore: CollectionSuggestionStore | null = null;
 
 async function runtimeStore(): Promise<CollectionSuggestionStore> {
 	if (!liveStore) {
-		const [{ db }, { getArtworkRankingSettings }] = await Promise.all([
-			import('$lib/server/db'),
-			import('$lib/server/posters/score-weights')
-		]);
+		const [{ db }, { getArtworkRankingSettings }, { getFavouriteCreatorNames }] = await Promise.all(
+			[
+				import('$lib/server/db'),
+				import('$lib/server/posters/score-weights'),
+				import('$lib/server/posters/favourite-creators')
+			]
+		);
 		liveStore = createCollectionSuggestionStore(db, async () => {
 			const ranking = await getArtworkRankingSettings();
-			return { weights: ranking.weights, providerPriority: ranking.providerPriority };
+			return {
+				weights: ranking.weights,
+				providerPriority: ranking.providerPriority,
+				favouriteCreators: await getFavouriteCreatorNames(db)
+			};
 		});
 	}
 	return liveStore;

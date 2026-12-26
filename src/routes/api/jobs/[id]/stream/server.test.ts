@@ -46,6 +46,7 @@ function snapshot(): PublicJobProgress {
 			}
 		],
 		hiddenFailureCount: 0,
+		previewOnlyCount: 0,
 		createdAt: '2026-07-11T00:00:00.000Z',
 		startedAt: '2026-07-11T00:00:01.000Z',
 		finishedAt: '2026-07-11T00:00:02.000Z',

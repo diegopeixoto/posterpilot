@@ -98,6 +98,7 @@ const isolatedPosterPilotEnvironment = Object.fromEntries(
 		'APP_LANGUAGE',
 		'APPLY_CONCURRENCY',
 		'SUGGEST_PRESELECT',
+		'DISCOVER_NEW_TITLES',
 		'JELLYFIN_ITEM_LOCK',
 		'INCREMENTAL_SYNC',
 		'THUMB_CACHE_TTL_DAYS',

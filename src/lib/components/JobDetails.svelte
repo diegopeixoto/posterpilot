@@ -85,6 +85,12 @@
 		</p>
 	{/if}
 
+	{#if job.previewOnlyCount > 0}
+		<p class="text-xs text-amber-300">
+			{m.jobs_preview_only({ count: job.previewOnlyCount })}
+		</p>
+	{/if}
+
 	{#if job.error}
 		{@const detail = jobErrorDetail(job.error.code, job.error.message)}
 		<div class="space-y-1">

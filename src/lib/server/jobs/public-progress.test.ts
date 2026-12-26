@@ -86,4 +86,14 @@ describe('public job progress', () => {
 			interrupted: 0
 		});
 	});
+
+	it('counts images applied from a preview, but not ones that failed', () => {
+		const applied = { status: 'success' as const, errorCode: null, error: null };
+		const progress = buildPublicJobProgress(job(), [
+			outcome({ ...applied, id: 1, result: { operationId: 'a', previewOnly: true } }),
+			outcome({ ...applied, id: 2, result: { operationId: 'b' } }),
+			outcome({ id: 3, result: { operationId: 'c', previewOnly: true } })
+		]);
+		expect(progress.previewOnlyCount).toBe(1);
+	});
 });

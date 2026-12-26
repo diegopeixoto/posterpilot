@@ -38,6 +38,7 @@
 		</p>
 		<h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{m.collections_title()}</h1>
 		<p class="mt-3 text-sm leading-6 text-text-secondary">{m.collections_intro()}</p>
+		<a class="btn btn-ghost mt-4" href="/matching">{m.matching_title()}</a>
 		{#if data.serverName}
 			<p class="mt-3 text-xs text-text-muted">
 				{m.collections_server_scope({ server: data.serverName })}

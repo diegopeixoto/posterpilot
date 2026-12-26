@@ -23,6 +23,7 @@
 		thumbCacheTtlDays = $bindable(),
 		thumbCacheMaxMb = $bindable(),
 		suggestPreselect = $bindable(),
+		discoverNewTitles = $bindable(),
 		jellyfinItemLock = $bindable(),
 		incrementalSync = $bindable(),
 		funEnabled = $bindable(),
@@ -53,6 +54,7 @@
 		thumbCacheTtlDays: string | number;
 		thumbCacheMaxMb: string | number;
 		suggestPreselect: boolean;
+		discoverNewTitles: boolean;
 		jellyfinItemLock: boolean;
 		incrementalSync: boolean;
 		funEnabled: boolean;
@@ -290,6 +292,10 @@
 		<label class="flex items-center gap-2 text-sm text-text-secondary">
 			<input type="checkbox" bind:checked={suggestPreselect} disabled={env.suggestPreselect} />
 			{m.settings_suggest_preselect()}
+		</label>
+		<label class="flex items-center gap-2 text-sm text-text-secondary">
+			<input type="checkbox" bind:checked={discoverNewTitles} disabled={env.discoverNewTitles} />
+			{m.settings_discover_new_titles()}
 		</label>
 		<label class="flex items-center gap-2 text-sm text-text-secondary">
 			<input type="checkbox" bind:checked={incrementalSync} disabled={env.incrementalSync} />

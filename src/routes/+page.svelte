@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { SvelteSet } from 'svelte/reactivity';
 	import ArtworkStorageNotice from '$lib/components/ArtworkStorageNotice.svelte';
+	import ReplacedArtworkNotice from '$lib/components/ReplacedArtworkNotice.svelte';
 	import JobDetails from '$lib/components/JobDetails.svelte';
 	import JobProgress from '$lib/components/JobProgress.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -180,6 +181,7 @@
 <!-- Keyed: the answer belongs to one server, so switching starts a fresh check. -->
 {#key data.activeServerInstanceId}
 	<ArtworkStorageNotice />
+	<ReplacedArtworkNotice />
 {/key}
 
 <div class="flex flex-wrap items-start justify-between gap-3">
