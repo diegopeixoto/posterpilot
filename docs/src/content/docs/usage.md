@@ -578,6 +578,13 @@ would match better than what you have now. Pick a creator, check the previews, a
 **Use these posters** to save and apply them. It only knows about posters picked in PosterPilot,
 and applying writes every pick saved for those titles, including backgrounds.
 
+### Choose artwork inside Jellyfin
+
+The [PosterPilot plugin](https://github.com/SaxxyToo/jellyfin-plugin-posterpilot) adds MediUX and
+ThePosterDB images to Jellyfin's own **Edit images** search, with matching sets and favourite
+creators first. **Settings → Server** has the steps and the address it needs. Picks made there
+are saved by Jellyfin and remembered here. Library scans never use these images by themselves.
+
 ## Artwork history and undo
 
 The item timeline separates direct-server and Kometa outcomes for show/movie,

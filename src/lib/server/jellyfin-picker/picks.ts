@@ -48,7 +48,6 @@ export async function jellyfinPickCheck(
 	const picks = await readPicks(database);
 	return (slot, url, appliedAt) => {
 		const pick = picks[slotKey(slot)];
-		// Stored times are whole seconds, so compare at that precision.
 		return pick !== undefined && pick.url === url && pick.at >= appliedAt.getTime();
 	};
 }

@@ -1797,5 +1797,11 @@
 	"jellyfin_hook_url": "Webhook Url",
 	"jellyfin_hook_copy": "コピー",
 	"jellyfin_hook_copied": "コピーしました",
-	"jellyfin_hook_secret": "これらのアドレスは公開しないでください。接続できる必要があるのは Jellyfin だけです。両方が同じ Docker ネットワークにある場合は、先頭を http://posterpilot:3000（コンテナ名）に置き換えられます。localhost は使わないでください。"
+	"jellyfin_hook_secret": "これらのアドレスは公開しないでください。接続できる必要があるのは Jellyfin だけです。両方が同じ Docker ネットワークにある場合は、先頭を http://posterpilot:3000（コンテナ名）に置き換えられます。localhost は使わないでください。",
+	"jellyfin_picker_title": "Jellyfin の中で画像を選ぶ",
+	"jellyfin_picker_hint": "任意の設定です。PosterPilot プラグインを使うと、Jellyfin の画像編集の検索に MediUX と ThePosterDB の画像が追加されます。",
+	"jellyfin_picker_step_repository": "Jellyfin でダッシュボード → プラグイン → リポジトリを開き、次を追加します:",
+	"jellyfin_picker_step_install": "カタログから PosterPilot をインストールし、Jellyfin を再起動します。",
+	"jellyfin_picker_step_address": "下のアドレスをプラグインの設定に貼り付けます。",
+	"jellyfin_picker_url": "画像選択用アドレス"
 }

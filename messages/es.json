@@ -1797,5 +1797,11 @@
 	"jellyfin_hook_url": "Webhook Url",
 	"jellyfin_hook_copy": "Copiar",
 	"jellyfin_hook_copied": "Copiado",
-	"jellyfin_hook_secret": "Mantén estas direcciones en privado. Solo Jellyfin tiene que acceder a ellas: si ambos están en la misma red de Docker, puedes cambiar el principio por http://posterpilot:3000 (el nombre de tu contenedor). No uses localhost."
+	"jellyfin_hook_secret": "Mantén estas direcciones en privado. Solo Jellyfin tiene que acceder a ellas: si ambos están en la misma red de Docker, puedes cambiar el principio por http://posterpilot:3000 (el nombre de tu contenedor). No uses localhost.",
+	"jellyfin_picker_title": "Elegir imágenes dentro de Jellyfin",
+	"jellyfin_picker_hint": "Opcional. El complemento PosterPilot añade imágenes de MediUX y ThePosterDB a la búsqueda de Editar imágenes de Jellyfin.",
+	"jellyfin_picker_step_repository": "En Jellyfin, abre Panel → Complementos → Repositorios y añade:",
+	"jellyfin_picker_step_install": "Instala PosterPilot desde el catálogo y reinicia Jellyfin.",
+	"jellyfin_picker_step_address": "Pega la dirección de abajo en los ajustes del complemento.",
+	"jellyfin_picker_url": "Dirección del selector"
 }

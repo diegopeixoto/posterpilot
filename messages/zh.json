@@ -1797,5 +1797,11 @@
 	"jellyfin_hook_url": "Webhook Url",
 	"jellyfin_hook_copy": "复制",
 	"jellyfin_hook_copied": "已复制",
-	"jellyfin_hook_secret": "请勿公开这些地址。只有 Jellyfin 需要访问它们：如果两者在同一个 Docker 网络中，可以把开头换成 http://posterpilot:3000（你的容器名称）。不要使用 localhost。"
+	"jellyfin_hook_secret": "请勿公开这些地址。只有 Jellyfin 需要访问它们：如果两者在同一个 Docker 网络中，可以把开头换成 http://posterpilot:3000（你的容器名称）。不要使用 localhost。",
+	"jellyfin_picker_title": "在 Jellyfin 中选择图片",
+	"jellyfin_picker_hint": "可选。PosterPilot 插件会把 MediUX 和 ThePosterDB 的图片加入 Jellyfin 自带的“编辑图片”搜索。",
+	"jellyfin_picker_step_repository": "在 Jellyfin 中打开 控制台 → 插件 → 存储库，添加：",
+	"jellyfin_picker_step_install": "从目录安装 PosterPilot，然后重启 Jellyfin。",
+	"jellyfin_picker_step_address": "将下面的地址粘贴到插件设置中。",
+	"jellyfin_picker_url": "图片选择地址"
 }
