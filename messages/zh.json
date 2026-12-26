@@ -1741,5 +1741,7 @@
 	"seasonal_theme_active": "圣诞主题将使用至 {date}，之后会自动恢复你原来的主题。",
 	"seasonal_theme_stop": "现在恢复我的主题",
 	"seasonal_greeting_dismiss": "关闭圣诞消息",
-	"seasonal_failed": "无法更改主题，请重试。"
+	"seasonal_failed": "无法更改主题，请重试。",
+	"artwork_storage_title": "以下媒体库中的图片可能无法保留：{libraries}",
+	"artwork_storage_hint": "Jellyfin 没有将图片保存到这些媒体库的媒体文件夹中，因此其中的旧图片文件可能会在下次扫描时替换你的海报。请在 Jellyfin 中打开“控制台 → 媒体库 → 管理媒体库”，并启用将图片保存到媒体文件夹的选项。"
 }

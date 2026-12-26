@@ -1741,5 +1741,7 @@
 	"seasonal_theme_active": "クリスマステーマは{date}まで有効です。その後は元のテーマに自動で戻ります。",
 	"seasonal_theme_stop": "今すぐ元のテーマに戻す",
 	"seasonal_greeting_dismiss": "クリスマスメッセージを閉じる",
-	"seasonal_failed": "テーマを変更できませんでした。もう一度お試しください。"
+	"seasonal_failed": "テーマを変更できませんでした。もう一度お試しください。",
+	"artwork_storage_title": "次のライブラリでは画像が維持されない可能性があります: {libraries}",
+	"artwork_storage_hint": "Jellyfin がこれらのライブラリのメディアフォルダーに画像を保存していないため、フォルダー内の古い画像ファイルが次回のスキャンでポスターを置き換えることがあります。Jellyfin で「ダッシュボード → ライブラリ → ライブラリの管理」を開き、画像をメディアフォルダーに保存する設定を有効にしてください。"
 }

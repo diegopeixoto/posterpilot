@@ -1741,5 +1741,7 @@
 	"seasonal_theme_active": "Le thème de Noël est actif jusqu'au {date}. Ensuite, votre thème revient tout seul.",
 	"seasonal_theme_stop": "Revenir à mon thème maintenant",
 	"seasonal_greeting_dismiss": "Fermer le message de Noël",
-	"seasonal_failed": "Impossible de changer le thème. Réessayez."
+	"seasonal_failed": "Impossible de changer le thème. Réessayez.",
+	"artwork_storage_title": "Les images risquent de ne pas être conservées dans : {libraries}",
+	"artwork_storage_hint": "Jellyfin n'enregistre pas les images dans les dossiers multimédias de ces bibliothèques ; un ancien fichier image peut donc remplacer votre affiche lors de la prochaine analyse. Dans Jellyfin, ouvrez Tableau de bord → Médiathèques → Gérer la médiathèque et activez l'enregistrement des images dans les dossiers multimédias."
 }
