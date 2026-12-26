@@ -22,8 +22,9 @@ export function classifyPath(pathname: string): PathClass {
 	if (PUBLIC_EXACT.has(pathname)) return 'public';
 	if (pathname.startsWith('/api/automation-webhooks/')) return 'public';
 	if (pathname.startsWith('/_app/')) return 'public';
-	if (STATIC_EXT.test(pathname)) return 'public';
+	// Before the file check: `/api/servers/x.js` is still that API, not a file.
 	if (pathname.startsWith('/api/')) return 'api';
+	if (STATIC_EXT.test(pathname)) return 'public';
 	return 'page';
 }
 
@@ -43,4 +44,19 @@ export function safeRedirectTarget(target: string | null | undefined): string | 
 	if (target.startsWith('//')) return null;
 	if (target.includes('\\')) return null;
 	return target;
+}
+
+export type UnauthenticatedOutcome =
+	| { action: 'pass' }
+	| { action: 'reject' }
+	| { action: 'redirect'; location: string };
+
+/** What happens to a request without a session: `target` is its path plus query. */
+export function unauthenticatedOutcome(pathname: string, target: string): UnauthenticatedOutcome {
+	const pathClass = classifyPath(pathname);
+	// Without this the login page would redirect to itself, forever.
+	if (pathClass === 'public') return { action: 'pass' };
+	if (pathClass === 'api') return { action: 'reject' };
+	const redirectTo = safeRedirectTarget(target) ?? '/';
+	return { action: 'redirect', location: `/login?redirectTo=${encodeURIComponent(redirectTo)}` };
 }

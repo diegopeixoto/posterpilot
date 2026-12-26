@@ -16,7 +16,7 @@ import { getAuthState, resolveConfig } from '$lib/server/config';
 import { pruneHttpCache } from '$lib/server/http';
 import { httpCachePruneCutoff } from '$lib/server/http/parsed-cache';
 import { warnIfKeyFileInsecure } from '$lib/server/secrets/key';
-import { bypassesAuthStateLookup, classifyPath, safeRedirectTarget } from '$lib/server/auth/guard';
+import { bypassesAuthStateLookup, unauthenticatedOutcome } from '$lib/server/auth/guard';
 import { decideLocalBypass } from '$lib/server/auth/local-address';
 import { verifySessionToken } from '$lib/server/auth/session';
 import { getSessionKey, issueSessionCookie, SESSION_COOKIE } from '$lib/server/auth/server';
@@ -165,11 +165,10 @@ const handleAuth: Handle = async ({ event, resolve }) => {
 	}
 
 	// Unauthenticated — decide how to reject based on the route class.
-	const cls = classifyPath(event.url.pathname);
-	if (cls === 'api') return json({ error: 'unauthorized' }, { status: 401 });
-
-	const redirectTo = safeRedirectTarget(event.url.pathname + event.url.search) ?? '/';
-	throw redirect(303, `/login?redirectTo=${encodeURIComponent(redirectTo)}`);
+	const outcome = unauthenticatedOutcome(event.url.pathname, event.url.pathname + event.url.search);
+	if (outcome.action === 'pass') return resolve(event);
+	if (outcome.action === 'reject') return json({ error: 'unauthorized' }, { status: 401 });
+	throw redirect(303, outcome.location);
 };
 
 // Once a restore is staged (maintenance mode), every write would be silently
