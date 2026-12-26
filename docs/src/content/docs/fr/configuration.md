@@ -296,6 +296,15 @@ de faire échouer la découverte. La session est mise en cache en mémoire et re
 automatiquement à son expiration, et un changement d'identifiants prend effet à
 la découverte suivante, sans redémarrage.
 
+ThePosterDB liste les affiches d'un titre par pages de 24, les plus téléchargées
+d'abord. La page d'un titre en lit jusqu'à huit pages et, pour les séries, aussi les
+affiches de saison (épisodes spéciaux compris), jusqu'à 48 par saison. Une recherche
+sur toute la bibliothèque ne lit que la première page de chacune, et les requêtes vers
+le site sont espacées d'une seconde. Les images de ces pages sont des aperçus en
+500×750 : avec un compte configuré, appliquer une affiche au serveur multimédia
+télécharge le fichier en taille réelle et, si ce téléchargement échoue, utilise
+l'aperçu en laissant un avertissement dans le journal d'événements.
+
 ![Paramètres des fournisseurs de PosterPilot avec ThePosterDB activé et ses champs facultatifs de nom d'utilisateur et de mot de passe](/posterpilot/screenshots/settings-providers.webp)
 
 ### Langue des visuels TMDB

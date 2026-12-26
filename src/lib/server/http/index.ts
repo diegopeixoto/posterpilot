@@ -81,6 +81,8 @@ interface ConditionalOptions {
 	etag?: string | null;
 	/** Pause the host this long after a 429 that carries no `Retry-After`. */
 	rateLimitPauseMs?: number;
+	/** Awaited before each attempt that reaches the network. */
+	beforeRequest?: () => Promise<void>;
 }
 
 /**
@@ -93,7 +95,7 @@ function fetchConditional(
 	headers: Record<string, string> | undefined,
 	retries: number,
 	timeoutMs: number,
-	{ etag = null, rateLimitPauseMs }: ConditionalOptions = {}
+	{ etag = null, rateLimitPauseMs, beforeRequest }: ConditionalOptions = {}
 ): Promise<ConditionalBody> {
 	const host = hostOf(url);
 	const requestHeaders = etag ? { ...headers, 'If-None-Match': etag } : headers;
@@ -106,6 +108,7 @@ function fetchConditional(
 				}
 				if (remaining > 0) await delay(remaining);
 			}
+			await beforeRequest?.();
 			const ac = new AbortController();
 			const timer = setTimeout(() => ac.abort(), timeoutMs);
 			try {
@@ -157,9 +160,10 @@ async function fetchFresh(
 	url: string,
 	headers: Record<string, string> | undefined,
 	retries: number,
-	timeoutMs: number
+	timeoutMs: number,
+	options?: Omit<ConditionalOptions, 'etag'>
 ): Promise<string> {
-	const response = await fetchConditional(url, headers, retries, timeoutMs);
+	const response = await fetchConditional(url, headers, retries, timeoutMs, options);
 	if (response.notModified) throw new Error(`Unexpected 304 for ${safeHttpTarget(url)}`);
 	return response.body;
 }
@@ -241,8 +245,13 @@ export interface FetchParsedOptions<T> extends Omit<FetchOptions, 'staleWhileRev
 	 * not have is not asked for again until the TTL passes.
 	 */
 	notFoundValue?: T;
-	/** With `revalidate`: pause the host this long after a 429 without `Retry-After`. */
+	/** Pause the host this long after a 429 without `Retry-After`. */
 	rateLimitPauseMs?: number;
+	/**
+	 * Awaited before each attempt that reaches the network, never for a cached answer:
+	 * the place to space out requests to a site that publishes no limits.
+	 */
+	beforeRequest?: () => Promise<void>;
 }
 
 /** Requests in flight, by cache key, so identical ones share a single fetch. */
@@ -268,7 +277,8 @@ export async function fetchParsed<T>(url: string, opts: FetchParsedOptions<T>): 
 		parseKey,
 		parse,
 		revalidate = false,
-		rateLimitPauseMs
+		rateLimitPauseMs,
+		beforeRequest
 	} = opts;
 	const namespace = `parsed:${parseKey}${cacheNamespace ? `:${cacheNamespace}` : ''}`;
 	if (revalidate) {
@@ -282,7 +292,11 @@ export async function fetchParsed<T>(url: string, opts: FetchParsedOptions<T>): 
 					ttlDays: cacheTtlDays,
 					forceRefresh,
 					fetchBody: (etag) =>
-						fetchConditional(url, headers, retries, timeoutMs, { etag, rateLimitPauseMs }),
+						fetchConditional(url, headers, retries, timeoutMs, {
+							etag,
+							rateLimitPauseMs,
+							beforeRequest
+						}),
 					parse,
 					missing:
 						'notFoundValue' in opts
@@ -298,7 +312,8 @@ export async function fetchParsed<T>(url: string, opts: FetchParsedOptions<T>): 
 			key: httpCacheKey(url, headers, namespace),
 			ttlDays: cacheTtlDays,
 			forceRefresh,
-			fetchBody: () => fetchFresh(url, headers, retries, timeoutMs),
+			fetchBody: () =>
+				fetchFresh(url, headers, retries, timeoutMs, { rateLimitPauseMs, beforeRequest }),
 			parse
 		}
 	);

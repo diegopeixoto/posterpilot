@@ -1,3 +1,6 @@
+import { fetchThePosterDbOriginal } from '$lib/server/posters/providers/theposterdb-original';
+import { logEvent } from '$lib/server/events';
+import { redact } from '$lib/server/config/redact';
 import { env } from '$env/dynamic/private';
 import { join } from 'node:path';
 import { createArtworkApplyCoordinator } from '$lib/server/artwork-revisions/apply-coordinator';
@@ -199,6 +202,19 @@ export async function executeDatabaseFrozenApplyJob(
 		resolveArtworkSnapshotDirectory(resolveDataPaths(env.DATABASE_URL, env.APP_KEY_FILE))
 	);
 	const coordinator = createArtworkApplyCoordinator({
+		fetchOriginalArtwork: async (selection) => {
+			try {
+				return await fetchThePosterDbOriginal(selection, config);
+			} catch (error) {
+				await logEvent(
+					'warn',
+					'apply',
+					'ThePosterDB full-size download failed; applied the smaller preview instead',
+					{ error: redact(error instanceof Error ? error.message : String(error), config) }
+				);
+				return null;
+			}
+		},
 		snapshots: createArtworkSnapshotRepository(db, snapshotStore),
 		ledger: createArtworkRevisionLedger(db),
 		artworkLocks: createLiveArtworkLockManager(db),

@@ -258,6 +258,14 @@ instead of failing discovery.
 The session is cached in memory and renewed automatically when it expires, and
 changed credentials take effect on the next discovery without a restart.
 
+ThePosterDB lists a title's posters 24 to a page, most downloaded first. A title's
+own page reads up to eight pages of them, and for shows the season posters (Specials
+included) as well, up to 48 per season. A library-wide search reads only the first page
+of each, and requests to the site are kept a second apart. The images on those pages
+are 500×750 previews: with an account configured, applying a poster to the media server
+downloads the full-size file instead, and falls back to the preview, with a warning in
+the event log, if that download fails.
+
 ![PosterPilot provider settings with ThePosterDB enabled and its optional account username and password fields](/posterpilot/screenshots/settings-providers.webp)
 
 ### TMDB artwork language

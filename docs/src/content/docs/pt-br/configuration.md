@@ -51,6 +51,14 @@ exige os dois); a senha guardada permanece criptografada e volta a ser usada se
 você reinserir o usuário, a menos que você a remova com o controle **Limpar a
 senha guardada** sob o campo de senha, que apaga o segredo ao salvar.
 
+O ThePosterDB lista os pôsteres de um título de 24 em 24, dos mais baixados para os
+menos. A página de um título lê até oito páginas e, nas séries, também os pôsteres de
+temporada (Especiais incluídos), até 48 por temporada. Uma busca na biblioteca inteira
+lê só a primeira página de cada um, e as requisições ao site ficam a um segundo uma da
+outra. As imagens dessas páginas são prévias de 500×750: com uma conta configurada,
+aplicar um pôster no servidor de mídia baixa o arquivo em tamanho real e, se esse
+download falhar, usa a prévia e deixa um aviso no registro de eventos.
+
 ![Configurações de provedores do PosterPilot com o ThePosterDB habilitado e seus campos opcionais de usuário e senha](/posterpilot/screenshots/settings-providers.webp)
 
 Em **Metadados e provedores**, ajuste os pesos de provedor, resolução e proporção. A

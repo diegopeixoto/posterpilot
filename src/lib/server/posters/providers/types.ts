@@ -29,7 +29,7 @@ export interface ProviderDiscovery {
 
 /**
  * Either shape `discover` may resolve to. Bare sets stay legal so a provider that
- * never truncates — MediUX, Fanart.tv, ThePosterDB — carries no ceremony for a
+ * never truncates — MediUX, Fanart.tv — carries no ceremony for a
  * signal it cannot produce, and so adding one never forces the others to fabricate
  * a value they have no basis for.
  */
@@ -38,6 +38,15 @@ export type DiscoveryResult = ArtworkSet[] | ProviderDiscovery;
 /** Normalize either `discover` shape into the annotated one. */
 export function providerDiscovery(result: DiscoveryResult): ProviderDiscovery {
 	return Array.isArray(result) ? { sets: result, truncatedKinds: [] } : result;
+}
+
+export interface DiscoverOptions {
+	forceRefresh?: boolean;
+	/**
+	 * The search covers many titles, so a provider that needs several requests to list
+	 * one title should settle for the most relevant first page.
+	 */
+	bulk?: boolean;
 }
 
 /**
@@ -52,9 +61,5 @@ export interface PosterProvider {
 	/** Enabled in config AND (if keyed) has its credential. */
 	isAvailable(config: AppConfig): boolean;
 	/** Discover artwork sets for a resolved item. Returns none when empty; may throw on hard failure. */
-	discover(
-		item: MediaItem,
-		config: AppConfig,
-		opts?: { forceRefresh?: boolean }
-	): Promise<DiscoveryResult>;
+	discover(item: MediaItem, config: AppConfig, opts?: DiscoverOptions): Promise<DiscoveryResult>;
 }
