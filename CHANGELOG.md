@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/diegopeixoto/posterpilot/compare/v0.16.0...v0.17.0) (2026-12-28)
+
+
+### Features
+
+* show a movie's Plex edition on its card, item page and lists ([#154](https://github.com/diegopeixoto/posterpilot/issues/154)) ([384d2e4](https://github.com/diegopeixoto/posterpilot/commit/384d2e4897a8a69f945d7993c047bc15d87e36ea)), closes [#153](https://github.com/diegopeixoto/posterpilot/issues/153)
+
+
+### Under the hood
+
+* write 0.16.0 release notes ([#151](https://github.com/diegopeixoto/posterpilot/issues/151)) ([215aa34](https://github.com/diegopeixoto/posterpilot/commit/215aa34cf6ed980c74c22224d8313e28965e3122))
+
 ## [0.16.0](https://github.com/diegopeixoto/posterpilot/compare/v0.15.0...v0.16.0) (2026-12-26)
 
 Logging in with a password works again. Suggestions now follow one creator across a title and its franchise and say why each poster is offered, ThePosterDB brings every page and season posters, and picks can be staged and applied together. Most of this release was written by [@SaxxyToo](https://github.com/SaxxyToo) in their fork and brought over here.
