@@ -4,6 +4,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import JobProgress from '$lib/components/JobProgress.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { itemDisplayName } from '$lib/item-name';
 
 	let { data } = $props();
 
@@ -103,7 +104,7 @@
 
 	<ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 		{#each data.replaced as entry (entry.revisionId)}
-			{@const name = entry.year ? `${entry.title} (${entry.year})` : entry.title}
+			{@const name = itemDisplayName(entry)}
 			{@const shape = entry.kind === 'poster' ? 'aspect-[2/3]' : 'aspect-video'}
 			<li class="surface flex flex-col gap-3 p-4">
 				<div class="flex items-start gap-2">

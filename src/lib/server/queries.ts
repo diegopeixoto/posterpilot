@@ -115,6 +115,7 @@ export interface LibraryListItem {
 	id: number;
 	title: string;
 	year: number | null;
+	edition: string | null;
 	type: MediaItem['type'];
 	rating: number | null;
 	ignored: boolean;
@@ -193,6 +194,7 @@ export async function listLibrary(
 			id: mediaItems.id,
 			title: mediaItems.title,
 			year: mediaItems.year,
+			edition: mediaItems.edition,
 			type: mediaItems.type,
 			rating: mediaItems.rating,
 			ignored: mediaItems.ignored,
@@ -210,6 +212,7 @@ export async function listLibrary(
 		id: row.id,
 		title: row.title,
 		year: row.year,
+		edition: row.edition,
 		type: row.type,
 		rating: row.rating,
 		ignored: row.ignored,

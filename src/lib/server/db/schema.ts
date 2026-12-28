@@ -91,6 +91,8 @@ export const mediaItems = sqliteTable(
 		type: text('type', { enum: ['movie', 'show'] }).notNull(),
 		title: text('title').notNull(),
 		year: integer('year'),
+		/** Edition reported by the server ("Director's Cut"); null when it has none. */
+		edition: text('edition'),
 		tmdbId: text('tmdb_id'),
 		imdbId: text('imdb_id'),
 		tvdbId: text('tvdb_id'),

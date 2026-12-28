@@ -24,7 +24,8 @@ const MIGRATIONS = [
 	'0013_same_starfox.sql',
 	'0014_applied_posters_item_index.sql',
 	'0015_drop_cached_html_pages.sql',
-	'0016_scope_trigger_skip_unchanged.sql'
+	'0016_scope_trigger_skip_unchanged.sql',
+	'0017_media_item_edition.sql'
 ] as const;
 
 const clients: Client[] = [];

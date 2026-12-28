@@ -2139,6 +2139,16 @@
 				<h1 class="text-3xl font-bold tracking-tight">{data.item.title}</h1>
 			{/if}
 
+			{#if data.item.edition}
+				<p class="mt-2">
+					<span
+						class="badge badge-muted"
+						title={m.item_edition_label({ edition: data.item.edition })}
+						data-item-edition>{data.item.edition}</span
+					>
+				</p>
+			{/if}
+
 			{#if metaBits.length}
 				<p class="mt-2 text-sm text-text-secondary">
 					{#each metaBits as bit, i (bit)}{#if i > 0}<span class="text-text-muted">

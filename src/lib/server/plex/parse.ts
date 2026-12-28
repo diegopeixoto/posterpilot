@@ -65,6 +65,21 @@ export function parseUpdatedAt(updatedAt: number | undefined | null): Date | nul
 }
 
 /**
+ * Read a movie's edition from Plex's `editionTitle`.
+ *
+ * Plex sets it for a movie filed as its own edition ("Director's Cut",
+ * "Theatrical"), which is the only thing telling two copies of one film apart.
+ * Returns null when the field is absent, non-text, or blank.
+ *
+ * @param editionTitle The `editionTitle` value from a Plex `Metadata` object.
+ * @returns The trimmed edition name, or null when the item has none.
+ */
+export function parseEdition(editionTitle: unknown): string | null {
+	if (typeof editionTitle !== 'string') return null;
+	return editionTitle.trim() || null;
+}
+
+/**
  * Derive an item's watched state from Plex play counters.
  *
  * A movie is watched once played at least once (`viewCount > 0`). A show is

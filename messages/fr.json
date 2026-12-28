@@ -362,6 +362,7 @@
 	"item_undo_stale": "Les visuels ont changé après cet aperçu. Consultez un nouvel aperçu d'annulation avant de réessayer.",
 	"item_no_metadata": "Pas encore de métadonnées TMDB — resynchronisez la médiathèque pour enrichir cet élément.",
 	"item_seasons": "{count} saisons",
+	"item_edition_label": "Édition : {edition}",
 	"item_episodes": "{count} épisodes",
 	"item_cast": "Distribution",
 	"item_refresh_provider": "Relancer la recherche {provider}",

@@ -24,6 +24,7 @@ export interface StagedTitle {
 	mediaItemId: number;
 	title: string;
 	year: number | null;
+	edition: string | null;
 	picks: StagedPick[];
 	/** Why applying would do nothing for some of it. */
 	problem: 'ignored' | 'retired_link' | null;
@@ -46,6 +47,7 @@ export async function listStagedTitles(
 				id: mediaItems.id,
 				title: mediaItems.title,
 				year: mediaItems.year,
+				edition: mediaItems.edition,
 				ignored: mediaItems.ignored,
 				poster: mediaItems.selectedPosterUrl,
 				background: mediaItems.selectedBackgroundUrl
@@ -139,6 +141,7 @@ export async function listStagedTitles(
 		mediaItemId: item.id,
 		title: item.title,
 		year: item.year,
+		edition: item.edition,
 		picks: picks.map(({ url, ...slot }) => ({
 			...slot,
 			previewUrl: isRetiredArtworkUrl(url) ? null : (previews.get(url) ?? url)

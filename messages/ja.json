@@ -362,6 +362,7 @@
 	"item_undo_stale": "プレビュー後にアートワークが変更されました。新しいプレビューを確認してから再試行してください。",
 	"item_no_metadata": "TMDB のメタデータがまだありません。ライブラリを再同期してこのアイテムを充実させてください。",
 	"item_seasons": "{count} シーズン",
+	"item_edition_label": "エディション: {edition}",
 	"item_episodes": "{count} エピソード",
 	"item_cast": "キャスト",
 	"item_refresh_provider": "{provider} を再検索",

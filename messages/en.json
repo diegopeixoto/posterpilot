@@ -362,6 +362,7 @@
 	"item_undo_stale": "The artwork changed after this preview. Review a fresh undo preview before trying again.",
 	"item_no_metadata": "No TMDB metadata yet — re-sync the library to enrich this item.",
 	"item_seasons": "{count} seasons",
+	"item_edition_label": "Edition: {edition}",
 	"item_episodes": "{count} episodes",
 	"item_cast": "Cast",
 	"item_refresh_provider": "Re-search {provider}",

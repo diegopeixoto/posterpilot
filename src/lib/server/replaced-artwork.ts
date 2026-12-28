@@ -21,6 +21,7 @@ export interface ReplacedArtwork {
 	mediaItemId: number;
 	title: string;
 	year: number | null;
+	edition: string | null;
 	kind: 'poster' | 'background' | 'title_card';
 	season: number | null;
 	episode: number | null;
@@ -53,6 +54,7 @@ async function changedSlots(database: Database, serverInstanceId: string) {
 			mediaItemId: mediaItems.id,
 			title: mediaItems.title,
 			year: mediaItems.year,
+			edition: mediaItems.edition,
 			ignored: mediaItems.ignored,
 			kind: artworkCoverage.kind,
 			season: artworkCoverage.season,
@@ -155,6 +157,7 @@ export async function listReplacedArtwork(
 			mediaItemId: slot.mediaItemId,
 			title: slot.title,
 			year: slot.year,
+			edition: slot.edition,
 			kind: slot.kind,
 			season: slot.season,
 			episode: slot.episode,

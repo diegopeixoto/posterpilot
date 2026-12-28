@@ -243,6 +243,7 @@ export async function runSyncJob(
 				type: item.type,
 				title: item.title,
 				year: item.year ?? null,
+				edition: item.edition ?? null,
 				imdbId: item.guids.imdb ?? null,
 				tvdbId: item.guids.tvdb ?? null,
 				currentPosterUrl,

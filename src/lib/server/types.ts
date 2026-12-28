@@ -21,6 +21,8 @@ export interface PlexItem {
 	ratingKey: string;
 	title: string;
 	year: number | null;
+	/** Edition name from `editionTitle` ("Director's Cut"), or null. */
+	edition: string | null;
 	type: 'movie' | 'show';
 	guids: PlexGuids;
 	/** Provider-returned poster URL; callers must sanitize it before persistence. */
