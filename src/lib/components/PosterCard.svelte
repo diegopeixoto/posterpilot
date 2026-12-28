@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
+	import { itemDisplayName } from '$lib/item-name';
 	import type { LibraryListItem } from '$lib/server/queries';
 
 	let {
@@ -17,7 +18,7 @@
 	} = $props();
 
 	// Two editions of one film share a title, so the edition is part of the name.
-	const name = $derived(item.edition ? `${item.title} (${item.edition})` : item.title);
+	const name = $derived(itemDisplayName({ title: item.title, edition: item.edition }));
 </script>
 
 <div
@@ -75,13 +76,23 @@
 		{/if}
 	</div>
 
-	<!-- Rating. A near-opaque scrim keeps amber legible over bright posters (AA).
-	     It steps aside on hover: the caption's last line sits in the same corner. -->
-	{#if item.rating}
-		<span
-			class="badge absolute bottom-2 left-2 bg-scrim/70 text-amber-300 transition group-hover:opacity-0"
-			>★ {item.rating.toFixed(1)}</span
+	<!-- Edition and rating. A near-opaque scrim keeps them legible over bright posters
+	     (AA). Touch has no hover caption, so the edition is always shown there; with a
+	     mouse the corner steps aside on hover, where the caption's last line sits. -->
+	{#if item.rating || item.edition}
+		<div
+			class="pointer-events-none absolute right-12 bottom-2 left-2 flex flex-col items-start gap-1 transition pointer-fine:group-hover:opacity-0"
 		>
+			{#if item.edition}
+				<span
+					class="badge hidden max-w-full truncate bg-scrim/70 text-white pointer-coarse:inline-block"
+					data-poster-card-edition-badge>{item.edition}</span
+				>
+			{/if}
+			{#if item.rating}
+				<span class="badge bg-scrim/70 text-amber-300">★ {item.rating.toFixed(1)}</span>
+			{/if}
+		</div>
 	{/if}
 
 	{#if selectable}

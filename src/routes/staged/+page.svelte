@@ -4,6 +4,7 @@
 	import { applyStoredPicks, postJson } from '$lib/apply-stored';
 	import JobProgress from '$lib/components/JobProgress.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { itemDisplayName } from '$lib/item-name';
 
 	let { data } = $props();
 
@@ -24,8 +25,6 @@
 	let busy = $state(false);
 	let jobId = $state<number | null>(null);
 	let error = $state<string | null>(null);
-
-	const nameOf = (title: Title) => (title.year ? `${title.title} (${title.year})` : title.title);
 
 	function toggle(id: number): void {
 		if (!unticked.delete(id)) unticked.add(id);
@@ -124,7 +123,7 @@
 
 	<ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 		{#each data.staged as title (title.mediaItemId)}
-			{@const name = nameOf(title)}
+			{@const name = itemDisplayName(title)}
 			<li class="surface flex flex-col gap-3 p-4">
 				<div class="flex items-start gap-2">
 					{#if usable.includes(title)}
