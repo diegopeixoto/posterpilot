@@ -2,15 +2,21 @@
 
 ## [0.17.0](https://github.com/diegopeixoto/posterpilot/compare/v0.16.0...v0.17.0) (2026-12-28)
 
+Two editions of the same film can now be told apart. PosterPilot reads the edition Plex stores for a movie and shows it wherever the title appears.
 
 ### Features
 
-* show a movie's Plex edition on its card, item page and lists ([#154](https://github.com/diegopeixoto/posterpilot/issues/154)) ([384d2e4](https://github.com/diegopeixoto/posterpilot/commit/384d2e4897a8a69f945d7993c047bc15d87e36ea)), closes [#153](https://github.com/diegopeixoto/posterpilot/issues/153)
-
+* **Plex editions on every title.** Plex files each edition of a film (Director's Cut, Theatrical) as its own library item with the same title and year, so there was no telling which one you were changing without going back to Plex. The edition now shows when you hover a title in the library, as a badge on the card on touch screens, under the title on its page, and in its name on the Staged and Replaced pages, as in "Blade Runner (1982, Final Cut)". Titles without an edition look as before, and Jellyfin and Emby report none. Suggested by [zapp1](https://github.com/zapp1) in [#153](https://github.com/diegopeixoto/posterpilot/issues/153). ([#154](https://github.com/diegopeixoto/posterpilot/pull/154))
 
 ### Under the hood
 
-* write 0.16.0 release notes ([#151](https://github.com/diegopeixoto/posterpilot/issues/151)) ([215aa34](https://github.com/diegopeixoto/posterpilot/commit/215aa34cf6ed980c74c22224d8313e28965e3122))
+* The 0.16.0 release notes were written into `CHANGELOG.md`. ([#151](https://github.com/diegopeixoto/posterpilot/pull/151))
+
+### Upgrading
+
+* One database migration adds a column for the edition; it runs on start. Rolling back to 0.16.0 is safe, since the older version ignores the column.
+* Editions appear after the next sync of each Plex library.
+* Editions were not tried against a live Plex server before release. Reports are welcome.
 
 ## [0.16.0](https://github.com/diegopeixoto/posterpilot/compare/v0.15.0...v0.16.0) (2026-12-26)
 
