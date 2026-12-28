@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/diegopeixoto/posterpilot/compare/v0.17.0...v0.17.1) (2026-12-28)
+
+
+### Under the hood
+
+* write 0.17.0 release notes ([#155](https://github.com/diegopeixoto/posterpilot/issues/155)) ([e945f26](https://github.com/diegopeixoto/posterpilot/commit/e945f2679df6852d8f4a49164df067c0c3ddf941))
+
 ## [0.17.0](https://github.com/diegopeixoto/posterpilot/compare/v0.16.0...v0.17.0) (2026-12-28)
 
 Two editions of the same film can now be told apart. PosterPilot reads the edition Plex stores for a movie and shows it wherever the title appears.
