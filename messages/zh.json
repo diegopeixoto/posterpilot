@@ -362,6 +362,7 @@
 	"item_undo_stale": "此预览后图片已发生变化。请查看新的撤销预览后再试。",
 	"item_no_metadata": "尚无 TMDB 元数据——重新同步媒体库以丰富此项目。",
 	"item_seasons": "{count} 季",
+	"item_edition_label": "版本：{edition}",
 	"item_episodes": "{count} 集",
 	"item_cast": "演员",
 	"item_refresh_provider": "重新搜索 {provider}",

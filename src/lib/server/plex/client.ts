@@ -13,6 +13,7 @@ import { fetchJson } from '$lib/server/http';
 import type { PlexItem, PlexSection } from '$lib/server/types';
 import {
 	buildPosterUrl,
+	parseEdition,
 	parseGuids,
 	parseUpdatedAt,
 	parseWatched,
@@ -49,6 +50,8 @@ interface MetadataEntry {
 	ratingKey: string;
 	title: string;
 	year?: number;
+	/** Edition of a movie filed as one ("Director's Cut"); absent otherwise. */
+	editionTitle?: string;
 	type: string;
 	thumb?: string;
 	art?: string;
@@ -265,6 +268,7 @@ export async function listItems(
 			ratingKey: entry.ratingKey,
 			title: entry.title,
 			year: typeof entry.year === 'number' ? entry.year : null,
+			edition: parseEdition(entry.editionTitle),
 			type,
 			guids: parseGuids(entry.Guid),
 			currentPosterUrl: buildPosterUrl(baseUrl, entry.thumb, token),

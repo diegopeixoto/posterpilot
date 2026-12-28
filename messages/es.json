@@ -362,6 +362,7 @@
 	"item_undo_stale": "La ilustración cambió después de esta vista previa. Revisa una vista nueva antes de intentarlo otra vez.",
 	"item_no_metadata": "Aún no hay metadatos de TMDB; vuelve a sincronizar la biblioteca para enriquecer este elemento.",
 	"item_seasons": "{count} temporadas",
+	"item_edition_label": "Edición: {edition}",
 	"item_episodes": "{count} episodios",
 	"item_cast": "Reparto",
 	"item_refresh_provider": "Volver a buscar en {provider}",

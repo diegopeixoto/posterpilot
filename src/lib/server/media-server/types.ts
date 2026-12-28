@@ -68,6 +68,11 @@ export interface ServerItem {
 	id: string;
 	title: string;
 	year: number | null;
+	/**
+	 * Edition that tells apart two copies of one film ("Director's Cut"). Only Plex
+	 * reports one; Jellyfin and Emby fold versions into a single item, so it is null.
+	 */
+	edition: string | null;
 	type: 'movie' | 'show';
 	/** External ids (tmdb/imdb/tvdb); empty object when the item is unresolvable. */
 	guids: PlexGuids;

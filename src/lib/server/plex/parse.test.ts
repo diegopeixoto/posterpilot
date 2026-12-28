@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	buildPosterUrl,
+	parseEdition,
 	parseGuids,
 	parseUpdatedAt,
 	parseWatched,
@@ -139,5 +140,22 @@ describe('parseWatched', () => {
 	it('ignores show counters on movies and viewCount on shows', () => {
 		expect(parseWatched('movie', { leafCount: 5, viewedLeafCount: 5 })).toBe(false);
 		expect(parseWatched('show', { viewCount: 2 })).toBe(false);
+	});
+});
+
+describe('parseEdition', () => {
+	it('returns the edition name, trimmed', () => {
+		expect(parseEdition("Director's Cut")).toBe("Director's Cut");
+		expect(parseEdition('  Theatrical ')).toBe('Theatrical');
+	});
+
+	it('returns null when the item has no edition', () => {
+		expect(parseEdition(undefined)).toBeNull();
+		expect(parseEdition(null)).toBeNull();
+		expect(parseEdition('   ')).toBeNull();
+	});
+
+	it('returns null for a non-text value', () => {
+		expect(parseEdition(42)).toBeNull();
 	});
 });

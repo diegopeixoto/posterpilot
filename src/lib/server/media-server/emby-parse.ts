@@ -210,6 +210,7 @@ export function mapItems(
 			id: item.Id,
 			title: item.Name ?? item.Id,
 			year: typeof item.ProductionYear === 'number' ? item.ProductionYear : null,
+			edition: null,
 			type,
 			guids: parseProviderIds(item.ProviderIds),
 			currentPosterUrl: buildEmbyImageUrl(

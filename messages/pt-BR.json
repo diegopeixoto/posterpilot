@@ -362,6 +362,7 @@
 	"item_undo_stale": "A arte mudou depois desta prévia. Revise uma nova prévia antes de tentar novamente.",
 	"item_no_metadata": "Ainda sem metadados do TMDB — sincronize a biblioteca novamente para enriquecer este item.",
 	"item_seasons": "{count} temporadas",
+	"item_edition_label": "Edição: {edition}",
 	"item_episodes": "{count} episódios",
 	"item_cast": "Elenco",
 	"item_refresh_provider": "Pesquisar novamente em {provider}",

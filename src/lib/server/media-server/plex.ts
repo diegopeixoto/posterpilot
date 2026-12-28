@@ -90,6 +90,7 @@ export function plexProvider(
 				id: i.ratingKey,
 				title: i.title,
 				year: i.year,
+				edition: i.edition,
 				type: i.type,
 				guids: i.guids,
 				currentPosterUrl: i.currentPosterUrl,
